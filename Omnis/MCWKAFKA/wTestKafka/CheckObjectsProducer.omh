@@ -1,0 +1,17 @@
+Set reference lvRefTmp to $cwind.$objs.tpPrinc.$objs.gbConnectionProducer
+
+Do method EnableDisableObject (lvRefTmp.$objs.efBrokersProducer.$ref,not(ivbConnectedProducer))
+Do method EnableDisableObject (lvRefTmp.$objs.efTopicProducer.$ref,not(ivbConnectedProducer))
+Do method EnableDisableObject (lvRefTmp.$objs.pbConnectProducer.$ref,not(ivbConnectedProducer))
+Do method EnableDisableObject (lvRefTmp.$objs.pbDisconnectProducer.$ref,ivbConnectedProducer)
+
+Set reference lvRefTmp to $cwind.$objs.tpPrinc.$objs.gbProducer
+
+Do method EnableDisableObject (lvRefTmp.$objs.efTimeoutProducer.$ref,ivbConnectedProducer)
+Do method EnableDisableObject (lvRefTmp.$objs.efPartitionProducer.$ref,ivbConnectedProducer)
+Do method EnableDisableObject (lvRefTmp.$objs.efKeyProducer.$ref,ivbConnectedProducer)
+Do method EnableDisableObject (lvRefTmp.$objs.mlefMessageProducer.$ref,ivbConnectedProducer)
+Do method EnableDisableObject (lvRefTmp.$objs.dgHeadersProducer.$ref,ivbConnectedProducer)
+Do method EnableDisableObject (lvRefTmp.$objs.efQuantityProducer.$ref,ivbConnectedProducer)
+Do method EnableDisableObject (lvRefTmp.$objs.pbProduce.$ref,ivbConnectedProducer)
+Quit method

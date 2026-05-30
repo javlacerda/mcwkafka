@@ -1,0 +1,28 @@
+Calculate ivcBrokersProducer as "localhost:9092"
+Calculate ivcTopicProducer as "test_topic"
+Calculate ivnTimeoutProducer as 30
+Calculate ivnQuantityProducer as 1
+Calculate ivbConnectedProducer as kFalse
+Calculate ivcBrokersConsumer as ivcBrokersProducer
+Calculate ivcTopicConsumer as ivcTopicProducer
+Calculate ivnTimeoutConsumer as ivnTimeoutProducer
+Calculate ivnQuantityConsumer as ivnQuantityProducer
+Calculate ivbConnectedConsumer as ivbConnectedProducer
+
+Begin text block
+Text:{(Platform newline)
+Text:"code":"001",(Platform newline)
+Text:"description":"Description 001",(Platform newline)
+Text:"isActive":true,(Platform newline)
+Text:"dateCreated":"2022-06-30T11:30"(Platform newline)
+Text:}
+End text block
+Get text block ivcMessageProducer
+
+Do ivLstHeadersProducer.$define()
+Do ivLstHeadersProducer.$cols.$add("Name",kCharacter)
+Do ivLstHeadersProducer.$cols.$add("Value",kCharacter)
+
+Do method CheckObjectsProducer
+Do method CheckObjectsConsumer
+Quit method

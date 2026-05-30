@@ -1,0 +1,17 @@
+If ivLstMessagesConsumer.$linecount>0
+	Calculate lvnOffset as ivLstMessagesConsumer.[ivLstMessagesConsumer.$linecount].Offset
+	No/Yes message Confirmation (Icon) {Do you confirm the commit for the last message read? ['('][lvnOffset][')']?}
+	If flag true
+		Do ivoConsumer.$commit() Returns lvbOk
+		If lvbOk
+			Do ivLstMessagesConsumer.$clear()
+			Redraw (Refresh now) cgMessagesConsumer
+			OK message Information (Icon) {Success!}
+		Else
+			OK message Error (Icon) {[ivoConsumer.$geterrormessage()]}
+		End If
+	End If
+Else
+	OK message Error (Icon) {No messages to commit.}
+End If
+Quit method

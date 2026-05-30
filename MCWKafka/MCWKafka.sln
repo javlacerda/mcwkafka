@@ -1,0 +1,25 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.14.37314.3 d17.14
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "MCWKafka", "MCWKafka.vcxproj", "{2F93894C-600D-44B5-8639-CAC252B84F71}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|x64 = Debug|x64
+		Release|x64 = Release|x64
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{2F93894C-600D-44B5-8639-CAC252B84F71}.Debug|x64.ActiveCfg = Debug|x64
+		{2F93894C-600D-44B5-8639-CAC252B84F71}.Debug|x64.Build.0 = Debug|x64
+		{2F93894C-600D-44B5-8639-CAC252B84F71}.Release|x64.ActiveCfg = Release|x64
+		{2F93894C-600D-44B5-8639-CAC252B84F71}.Release|x64.Build.0 = Release|x64
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {2572EE75-BBC9-4FCF-88B8-D64B8A49DA7F}
+	EndGlobalSection
+EndGlobal

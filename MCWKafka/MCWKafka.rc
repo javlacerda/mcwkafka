@@ -1,0 +1,40 @@
+STRINGTABLE DISCARDABLE
+BEGIN
+1000 "MCWKafka"
+1001 "MCWKafka"
+
+// Objects description
+2000 "MCWKafkaProducer:Object used in the producing of messages for the Apache Kafka."
+2001 "MCWKafkaConsumer:Object used for consuming messages from the Apache Kafka."
+
+// Methods description
+6000 "$setbroker:$setbroker(broker) Sets the url of the broker."
+6001 "$settopic:$settopic(topic) Defines the topic name."
+6002 "$produce:$produce(message[,key[,partition[,headers]]]) Sends one message to the broker/topic."
+6003 "$producefromlist:$producefromlist(messages) Sends various messages to the broker/topic."
+6004 "$setgroupid:$setgroupid(groupid) Sets the consumer group ID."
+6005 "$consume:$consume(message) Returns one consumed message."
+6006 "$commit:$commit() Commits the last message consumed."
+6007 "$settimeout:$settimeout(timeout) Sets the timeout of the operations."
+6008 "$setconfig:$setconfig(property,value) Sets the 'value' in the 'property'."
+6011 "$connect:$connect([properties]) Connects to the broker(s)."
+6012 "$disconnect:$disconnect() Disconnects from the broker(s)."
+6020 "$geterrormessage:$geterrormessage() Returns the error message of the last operation."
+
+// Parameters description
+7000 "broker:URL of the Kafka broker"
+7001 "topic:Name of the topic"
+7002 "message:Message to be sent/consumed"
+7003 "key:Key to be sent to the broker/topic, together with the message (optional)"
+7004 "messages:List of messages to be sent. Column1=Message Body; Column2=Key; Coluna3=Message Sent"
+7005 "groupid:Identifier of the Group-Id that the consumer belongs"
+7006 "message:Data of the consumed message"
+7007 "timeout:Value, in seconds, of the timeout"
+7008 "property: Name of the property. Possible properties are listed here: https://github.com/edenhill/librdkafka/blob/master/CONFIGURATION.md"
+7009 "value: Value to be assigned to the property"
+7011 "headers: List containing the headers to send with the messages. C1=Name/Key; C2=Value."
+7012 "properties: List containing the properties that will be used to configure the connection. C1=Property Name/Key; C2=Value."
+7013 "partition: number of the partition to which messages should be sent."
+
+31000 "MCWKafkaWndProc"
+END

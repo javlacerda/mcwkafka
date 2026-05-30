@@ -1,0 +1,10 @@
+If ivbConnectedProducer
+	Do ivoProducer.$disconnect()
+	Calculate ivbConnectedProducer as kFalse
+End If
+
+If ivbConnectedConsumer
+	Do ivoConsumer.$disconnect()
+	Calculate ivbConnectedConsumer as kFalse
+End If
+Quit method

@@ -1,0 +1,38 @@
+Do lvLstHeaders.$copydefinition(ivLstHeadersProducer)
+For lvnLoop from 1 to ivLstHeadersProducer.$linecount step 1
+	If len(ivLstHeadersProducer.[lvnLoop].Name)>0|len(ivLstHeadersProducer.[lvnLoop].Value)>0
+		Do lvLstHeaders.$add().$assignrow(ivLstHeadersProducer.[lvnLoop])
+	End If
+End For
+
+If ivnQuantityProducer=1
+	Do ivoProducer.$produce(ivcMessageProducer,ivcKeyProducer,ivnPartitionProducer,lvLstHeaders) Returns lvbOk
+	If not(lvbOk)
+		OK message Error (Icon) {[ivoProducer.$geterrormessage()]}
+	Else
+		OK message Info (Icon) {Message sent!}
+	End If
+Else If ivnQuantityProducer>1
+	Do lvLstMessages.$cols.$add("Message",kCharacter,kSimplechar)
+	Do lvLstMessages.$cols.$add("Key",kCharacter,kSimplechar)
+	Do lvLstMessages.$cols.$add("Partition",kInteger,k32bitint)
+	Do lvLstMessages.$cols.$add("Headers",kList)
+	Do lvLstMessages.$cols.$add("Sent",kBoolean)
+	
+	For lvnLoop from 1 to ivnQuantityProducer step 1
+		Do lvLstMessages.$add(ivcMessageProducer,con(ivcKeyProducer,"-",lvnLoop),ivnPartitionProducer,lvLstHeaders,kFalse)
+	End For
+	
+	Do ivoProducer.$producefromlist(lvLstMessages) Returns lvbOk
+	If not(lvbOk)
+		OK message Error (Icon) {[ivoProducer.$geterrormessage()]}
+	Else
+		Do lvLstMessages.$search($ref.Sent,kTrue,kFalse,kTrue,kTrue)
+		Do lvLstMessages.$totc(lvLstMessages.0.$selected) Returns lvnTotSent
+		Do lvLstMessages.$search(not($ref.Sent),kTrue,kFalse,kTrue,kTrue)
+		Do lvLstMessages.$totc(lvLstMessages.0.$selected) Returns lvnTotNotSent
+		
+		OK message Info (Icon) {Messages sent: [lvnTotSent]//Messages not sent: [lvnTotNotSent]}
+	End If
+End If
+Quit method

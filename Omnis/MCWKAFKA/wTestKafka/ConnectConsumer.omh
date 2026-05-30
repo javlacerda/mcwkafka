@@ -1,0 +1,34 @@
+Do ivoConsumer.$setbroker(ivcBrokersProducer) Returns lvbOk
+If not(lvbOk)
+	OK message Error (Icon) {[ivoConsumer.$geterrormessage()]}
+	Quit method kFalse
+End If
+
+Do ivoConsumer.$settopic(ivcTopicProducer) Returns lvbOk
+If not(lvbOk)
+	OK message Error (Icon) {[ivoConsumer.$geterrormessage()]}
+	Quit method kFalse
+End If
+
+Do ivoConsumer.$setgroupid(ivcGroupId) Returns lvbOk
+If not(lvbOk)
+	OK message Error (Icon) {[ivoConsumer.$geterrormessage()]}
+	Quit method kFalse
+End If
+
+Do ivoConsumer.$settimeout(ivnTimeoutProducer) Returns lvbOk
+If not(lvbOk)
+	OK message Error (Icon) {[ivoConsumer.$geterrormessage()]}
+	Quit method kFalse
+End If
+
+Do ivoConsumer.$connect() Returns lvbOk
+If not(lvbOk)
+	OK message Error (Icon) {[ivoConsumer.$geterrormessage()]}
+	Quit method
+End If
+
+Calculate ivbConnectedConsumer as kTrue
+Do ivLstMessagesConsumer.$clear()
+Do method CheckObjectsConsumer
+Quit method kTrue

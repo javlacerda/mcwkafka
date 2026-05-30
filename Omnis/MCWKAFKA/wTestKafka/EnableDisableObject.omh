@@ -1,0 +1,3 @@
+Calculate pRefObject.$enabled as pbEnabled
+Calculate pRefObject.$active as pbEnabled
+Quit method

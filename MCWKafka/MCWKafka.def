@@ -1,0 +1,3 @@
+LIBRARY MCWKafka
+EXPORTS 
+MCWKafkaWndProc  @1
