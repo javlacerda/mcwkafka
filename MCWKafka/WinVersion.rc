@@ -1,8 +1,8 @@
 #include <winver.h>
 
 VS_VERSION_INFO VERSIONINFO
-FILEVERSION     2022,11,16
-PRODUCTVERSION  2022,11,16
+FILEVERSION     2026,9,25
+PRODUCTVERSION  2026,9,25
 FILEOS          VOS_NT_WINDOWS32
 FILETYPE        VFT_DLL
 FILESUBTYPE     VFT2_UNKNOWN
@@ -13,10 +13,10 @@ BEGIN
          BEGIN
              VALUE "CompanyName",     "Prozis.Tech, S. A.\0"
              VALUE "FileDescription", "Kafka Wrapper\0"
-             VALUE "LegalCopyright",  "Copyright 2022 (c) Prozis.Tech, S. A.\0"
+             VALUE "LegalCopyright",  "Copyright 2026 (c) Prozis.Tech, S. A.\0"
              VALUE "ProductName",     "GM - Gestão Macwin\0"
-             VALUE "ProductVersion",  "2022.11.16\0"
-             VALUE "FileVersion",     "2022.11.16\0"
+             VALUE "ProductVersion",  "2026.09.25\0"
+             VALUE "FileVersion",     "2026.09.25\0"
              VALUE "InternalName",    "MCWKafka\0"
          END
      END

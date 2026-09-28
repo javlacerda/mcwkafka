@@ -1,0 +1,6 @@
+UDeb64/
+URel64/
+*.user
+.vs/
+*.VC.db
+*.VC.VC.opendb

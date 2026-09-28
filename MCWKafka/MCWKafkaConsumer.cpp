@@ -1,32 +1,25 @@
-/*
-** MCWKafka - Omnis / Apache Kafka integration
-** MCWKafkaConsumer.cpp - Omnis class that binds the Omnis code with the librdkafka code.
-*/
+﻿// Prozis.Tech, S. A. 2026
+// MCWKafka - Omnis / Apache Kafka integration
+// MCWKafkaConsumer.cpp - Omnis class that binds the Omnis code with the librdkafka code.
 
 #include "MCWKafkaConsumer.h"
 #include "MCWKafka.h"
 #include "Utils.h"
 
-/*
-** Constructor
-*/
+// Constructor
 MCWKafkaConsumer::MCWKafkaConsumer(qobjinst pObjPtr) :
    m_objPtr(pObjPtr),
-   m_kafkaConsumer(new CKafkaConsumer())
+   m_kafkaConsumer(new KafkaConsumer())
 {
 }
 
-/*
-** Copy constructor
-*/
+// Omnis Copy constructor
 MCWKafkaConsumer::MCWKafkaConsumer(qobjinst pObjPtr, const MCWKafkaConsumer *sourceObject)
 {
    setObject(pObjPtr, sourceObject);
 }
 
-/*
-** Helper method for the copy process
-*/
+// Helper method for the copy process
 void MCWKafkaConsumer::setObject(qobjinst pObjPtr, const MCWKafkaConsumer *sourceObject)
 {
    m_objPtr = pObjPtr;
@@ -34,16 +27,12 @@ void MCWKafkaConsumer::setObject(qobjinst pObjPtr, const MCWKafkaConsumer *sourc
    m_kafkaConsumer = sourceObject->m_kafkaConsumer;
 }
 
-/*
-** Destructor
-*/
+// Destructor
 MCWKafkaConsumer::~MCWKafkaConsumer()
 {
 }
 
-/*
-** Entry point for calling the class methods
-*/
+// Entry point for calling the class methods
 qbool MCWKafkaConsumer::methodCall(EXTCompInfo *pEci)
 {
    qlong funcId = ECOgetId(pEci);
@@ -57,34 +46,40 @@ qbool MCWKafkaConsumer::methodCall(EXTCompInfo *pEci)
    m_errorMessage = "";
 
    switch (funcId) {
-      case cSetBrokerFunction:
-         rtnCode = setBroker(pEci);
-         break;
-      case cSetTopicFunction:
-         rtnCode = setTopic(pEci);
-         break;
-      case cSetGroupIdFunction:
-         rtnCode = setGroupId(pEci);
-         break;
-      case cConsumeFunction:
-         rtnCode = consume(pEci);
-         break;
-      case cCommitFunction:
-         rtnCode = commit(pEci);
-         break;
-      case cSetTimeoutFunction:
-         rtnCode = setTimeout(pEci);
-         break;
-      case cSetConfigFunction:
-         rtnCode = setConfig(pEci);
-         break;
-      case cConnectFunction:
-         rtnCode = connect(pEci);
-         break;
-      case cDisconnectFunction:
-         disconnect();
-         rtnCode = qtrue;
-         break;
+   case cSetBrokerFunction:
+      rtnCode = setBroker(pEci);
+      break;
+   case cSetTopicFunction:
+      rtnCode = setTopic(pEci);
+      break;
+   case cSetGroupIdFunction:
+      rtnCode = setGroupId(pEci);
+      break;
+   case cSetClientIdFunction:
+      rtnCode = setClientId(pEci);
+      break;
+   case cSetPartitionFunction:
+      rtnCode = setPartition(pEci);
+      break;
+   case cConsumeFunction:
+      rtnCode = consume(pEci);
+      break;
+   case cCommitFunction:
+      rtnCode = commit(pEci);
+      break;
+   case cSetTimeoutFunction:
+      rtnCode = setTimeout(pEci);
+      break;
+   case cSetPropertyFunction:
+      rtnCode = setProperty(pEci);
+      break;
+   case cConnectFunction:
+      rtnCode = connect();
+      break;
+   case cDisconnectFunction:
+      disconnect();
+      rtnCode = qtrue;
+      break;
    }
 
    EXTfldval rtnVal;
@@ -93,19 +88,15 @@ qbool MCWKafkaConsumer::methodCall(EXTCompInfo *pEci)
    return rtnCode;
 }
 
-/*
-** Return the error message of the last operation
-*/
-void MCWKafkaConsumer::getErrorMessage(EXTCompInfo *pEci)
+// Return the error message of the last operation
+void MCWKafkaConsumer::getErrorMessage(EXTCompInfo *pEci) const
 {
    EXTfldval result;
    stringToEXTfldval(m_errorMessage, result);
    ECOaddParam(pEci, &result);
 }
 
-/*
-** Sets the broker url
-*/
+// Sets the broker url
 qbool MCWKafkaConsumer::setBroker(EXTCompInfo *pEci)
 {
    std::string broker;
@@ -118,9 +109,7 @@ qbool MCWKafkaConsumer::setBroker(EXTCompInfo *pEci)
    return qtrue;
 }
 
-/*
-** Sets the topic name
-*/
+// Sets the topic name
 qbool MCWKafkaConsumer::setTopic(EXTCompInfo *pEci)
 {
    std::string topic;
@@ -133,9 +122,7 @@ qbool MCWKafkaConsumer::setTopic(EXTCompInfo *pEci)
    return qtrue;
 }
 
-/*
-** Sets the group-id property
-*/
+// Sets the group-id property
 qbool MCWKafkaConsumer::setGroupId(EXTCompInfo *pEci)
 {
    std::string groupId;
@@ -148,9 +135,20 @@ qbool MCWKafkaConsumer::setGroupId(EXTCompInfo *pEci)
    return qtrue;
 }
 
-/*
-** Sets the timeout value
-*/
+// Sets the client-id property
+qbool MCWKafkaConsumer::setClientId(EXTCompInfo *pEci)
+{
+   std::string clientId;
+   if (!getStringFromEXTCompInfo(pEci, 1, clientId)) {
+      m_errorMessage = "It was not possible to access the parameter number 1.";
+      return qfalse;
+   }
+
+   m_kafkaConsumer->setClientId(clientId);
+   return qtrue;
+}
+
+// Sets the timeout value
 qbool MCWKafkaConsumer::setTimeout(EXTCompInfo *pEci)
 {
    int timeout;
@@ -163,10 +161,21 @@ qbool MCWKafkaConsumer::setTimeout(EXTCompInfo *pEci)
    return qtrue;
 }
 
-/*
-** Sets a config value in the producer objet
-*/
-qbool MCWKafkaConsumer::setConfig(EXTCompInfo *pEci)
+// Sets the partition property.
+qbool MCWKafkaConsumer::setPartition(EXTCompInfo *pEci)
+{
+   int partition;
+   if (!getIntFromEXTCompInfo(pEci, 1, partition)) {
+      m_errorMessage = "It was not possible to access the parameter number 1.";
+      return qfalse;
+   }
+
+   m_kafkaConsumer->setPartition(partition);
+   return qtrue;
+}
+
+// Sets a property value in the producer objet
+qbool MCWKafkaConsumer::setProperty(EXTCompInfo *pEci)
 {
    std::string property;
    std::string value;
@@ -180,56 +189,68 @@ qbool MCWKafkaConsumer::setConfig(EXTCompInfo *pEci)
       return qfalse;
    }
 
-   m_kafkaConsumer->setConfig(property, value);
+   m_kafkaConsumer->setProperty(property, value);
    return qtrue;
 }
 
-/*
-** Consumes one message
-*/
+// Consumes one message
 qbool MCWKafkaConsumer::consume(EXTCompInfo *pEci)
 {
-   std::unique_ptr<EXTqlist> retList(getListFromEXTCompInfo(pEci, 1, false));
-   if (!retList) {
-      m_errorMessage = "It was not possible to access the parameter number 1 or it is not a list.";
+   int maxMessages;
+   if (!getIntFromEXTCompInfo(pEci, 1, maxMessages)) {
+      m_errorMessage = "It was not possible to access the parameter number 1.";
       return qfalse;
    }
-   
+
+   int timeoutMs;
+   if (!getIntFromEXTCompInfo(pEci, 2, timeoutMs)) {
+      m_errorMessage = "It was not possible to access the parameter number 2.";
+      return qfalse;
+   }
+
+   std::unique_ptr<EXTqlist> retList(getListFromEXTCompInfo(pEci, 3, false));
+   if (!retList) {
+      m_errorMessage = "It was not possible to access the parameter number 3 or it is not a list.";
+      return qfalse;
+   }
+
    retList->clear(listVlen);
+   addCharacterColToEXTqlist(retList.get(), maxcharlen, "Topic");
    addInteger64ColToEXTqlist(retList.get(), "Offset");
    addIntegerColToEXTqlist(retList.get(), "Partition");
+   addDateTimeColToEXTqlist(retList.get(), "Timestamp");
    addCharacterColToEXTqlist(retList.get(), maxcharlen, "Key");
    addCharacterColToEXTqlist(retList.get(), maxcharlen, "Message");
    addEXTqlistColToEXTqlist(retList.get(), "Headers");
 
-   EKafkaConsumerMessage consumerMessage;
-   bool timeout = false;
-   
-   bool retVal = m_kafkaConsumer->consume(consumerMessage, timeout);
+   std::vector<KafkaConsumedMessage> consumedMessages;
+
+   bool retVal = m_kafkaConsumer->consume(maxMessages, timeoutMs, consumedMessages);
    if (retVal) {
-      if (!timeout) {
+      for (const auto &message : consumedMessages) {
          qlong numLin = retList->insertRow();
+         stringToEXTqlist(numLin, 1, message.topic, retList.get());
+         longToEXTqlist(numLin, 2, message.offset, retList.get());
+         intToEXTqlist(numLin, 3, message.partition, retList.get());
+         dateTimeToEXTqlist(numLin, 4, std::chrono::milliseconds(message.timestamp), retList.get());
+         stringToEXTqlist(numLin, 5, message.key, retList.get());
+         stringToEXTqlist(numLin, 6, message.payload, retList.get());
 
-         longToEXTqlist(numLin, 1, consumerMessage.offset, retList.get());
-         intToEXTqlist(numLin, 2, consumerMessage.partition, retList.get());
-         stringToEXTqlist(numLin, 3, consumerMessage.key, retList.get());
-         stringToEXTqlist(numLin, 4, consumerMessage.message, retList.get());
-
-         if (consumerMessage.headers.size() > 0) {
+         if (message.headers.size() > 0) {
             std::unique_ptr<EXTqlist> headerList(new EXTqlist(listVlen));
             addCharacterColToEXTqlist(headerList.get(), maxcharlen, "Name");
             addCharacterColToEXTqlist(headerList.get(), maxcharlen, "Value");
 
-            for (const auto &header : consumerMessage.headers) {
+            for (const auto &header : message.headers) {
                qlong numLinHeader = headerList->insertRow();
                stringToEXTqlist(numLinHeader, 1, header.name, headerList.get());
                stringToEXTqlist(numLinHeader, 2, header.value, headerList.get());
             }
 
-            listToEXTqlist(numLin, 5, headerList.get(), retList.get(), true);
+            listToEXTqlist(numLin, 7, headerList.get(), retList.get(), true);
          }
       }
-      ECOsetParameterChanged(pEci, 1);
+      ECOsetParameterChanged(pEci, 3);
    }
    else {
       m_errorMessage = m_kafkaConsumer->getErrorMessage();
@@ -238,51 +259,48 @@ qbool MCWKafkaConsumer::consume(EXTCompInfo *pEci)
    return retVal ? qtrue : qfalse;
 }
 
-/*
-** Commits the last message consumed
-*/
+// Commits the last message consumed
 qbool MCWKafkaConsumer::commit(EXTCompInfo *pEci)
 {
-   bool retVal = m_kafkaConsumer->commit();
-   if (!retVal)
+   std::string topic;
+   if (!getStringFromEXTCompInfo(pEci, 1, topic)) {
+      m_errorMessage = "It was not possible to access the parameter number 1.";
+      return qfalse;
+   }
+
+   int partition;
+   if (!getIntFromEXTCompInfo(pEci, 2, partition)) {
+      m_errorMessage = "It was not possible to access the parameter number 2.";
+      return qfalse;
+   }
+
+   int64_t offset;
+   if (!getInt64FromEXTCompInfo(pEci, 3, offset)) {
+      m_errorMessage = "It was not possible to access the parameter number 3.";
+      return qfalse;
+   }
+
+   std::vector<KafkaCommitOffset> offsets = { { topic, partition, offset } };
+   bool retVal = m_kafkaConsumer->commitSync(offsets);
+   if (!retVal) {
       m_errorMessage = m_kafkaConsumer->getErrorMessage();
+   }
 
    return retVal ? qtrue : qfalse;
 }
 
-/*
-** Connects to the broker(s)
-*/
-qbool MCWKafkaConsumer::connect(EXTCompInfo *pEci)
+// Connects to the broker(s)
+qbool MCWKafkaConsumer::connect()
 {
-   std::map<std::string, std::string> kafkaConfig;
-
-   std::unique_ptr<EXTqlist> omnisList(getListFromEXTCompInfo(pEci, 1, false));
-   if (omnisList) {
-      if (omnisList->colCnt() != 2) {
-         m_errorMessage = "The consiguration list must have two columns.";
-         return qfalse;
-      }
-
-      for (int row = 1; row <= omnisList->rowCnt(); ++row) {
-         std::string configProperty;
-         std::string configValue;
-         getStringFromEXTqlist(row, 1, omnisList.get(), configProperty);
-         getStringFromEXTqlist(row, 2, omnisList.get(), configValue);
-         kafkaConfig[configProperty] = configValue;
-      }
-   }
-
-   bool retCode = m_kafkaConsumer->connect(kafkaConfig);
-   if (!retCode)
+   bool retCode = m_kafkaConsumer->connect();
+   if (!retCode) {
       m_errorMessage = m_kafkaConsumer->getErrorMessage();
+   }
 
    return retCode ? qtrue : qfalse;
 }
 
-/*
-** Disconnects from the broker(s)
-*/
+// Disconnects from the broker(s)
 void MCWKafkaConsumer::disconnect()
 {
    m_kafkaConsumer->disconnect();

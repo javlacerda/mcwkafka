@@ -1,34 +1,26 @@
-/*
-** MCWKafka - Omnis / Apache Kafka integration
-** MCWKafkaProducer.cpp - Omnis class that binds the Omnis code with the librdkafka code.
-*/
+﻿// Prozis.Tech, S. A. 2026
+// MCWKafka - Omnis / Apache Kafka integration
+// MCWKafkaProducer.cpp - Omnis class that binds the Omnis code with the librdkafka code.
 
-//#include <map>
-
+#include "KafkaProducer.h"
 #include "MCWKafkaProducer.h"
 #include "MCWKafka.h"
 #include "Utils.h"
 
-/*
-** Constructor
-*/
+// Constructor
 MCWKafkaProducer::MCWKafkaProducer(qobjinst pObjPtr) :
    m_objPtr(pObjPtr),
-   m_kafkaProducer(new CKafkaProducer())
+   m_kafkaProducer(std::make_shared<KafkaProducer>())
 {
 }
 
-/*
-** Destructor
-*/
+// Constructor
 MCWKafkaProducer::MCWKafkaProducer(qobjinst pObjPtr, const MCWKafkaProducer *sourceObject)
 {
    setObject(pObjPtr, sourceObject);
 }
 
-/*
-** Helper method for the copy process
-*/
+// Helper method for the copy process
 void MCWKafkaProducer::setObject(qobjinst pObjPtr, const MCWKafkaProducer *sourceObject)
 {
    m_objPtr = pObjPtr;
@@ -36,16 +28,12 @@ void MCWKafkaProducer::setObject(qobjinst pObjPtr, const MCWKafkaProducer *sourc
    m_kafkaProducer = sourceObject->m_kafkaProducer;
 }
 
-/*
-** Destrutor
-*/
+// Destrutor
 MCWKafkaProducer::~MCWKafkaProducer()
 {
 }
 
-/*
-** Entry point for calling the class methods
-*/
+// Entry point for calling the class methods
 qbool MCWKafkaProducer::methodCall(EXTCompInfo *pEci)
 {
    qlong funcId = ECOgetId(pEci);
@@ -59,31 +47,43 @@ qbool MCWKafkaProducer::methodCall(EXTCompInfo *pEci)
    m_errorMessage = "";
 
    switch (funcId) {
-      case cSetBrokerFunction:
-         rtnCode = setBroker(pEci);
-         break;
-      case cSetTopicFunction:
-         rtnCode = setTopic(pEci);
-         break;
-      case cProduceFunction:
-         rtnCode = produce(pEci);
-         break;
-      case cProduceFromListFunction:
-         rtnCode = produceFromList(pEci);
-         break;
-      case cSetTimeoutFunction:
-         rtnCode = setTimeout(pEci);
-         break;
-      case cSetConfigFunction:
-         rtnCode = setConfig(pEci);
-         break;
-      case cConnectFunction:
-         rtnCode = connect(pEci);
-         break;
-      case cDisconnectFunction:
-         disconnect();
-         rtnCode = qtrue;
-         break;
+   case cSetBrokerFunction:
+      rtnCode = setBroker(pEci);
+      break;
+   case cSetTopicFunction:
+      rtnCode = setTopic(pEci);
+      break;
+   case cProduceFunction:
+      rtnCode = produce(pEci);
+      break;
+   case cProduceFromListFunction:
+      rtnCode = produceFromList(pEci);
+      break;
+   case cSetTimeoutFunction:
+      rtnCode = setTimeout(pEci);
+      break;
+   case cSetPropertyFunction:
+      rtnCode = setProperty(pEci);
+      break;
+   case cSetTransactionalIdFunction:
+      rtnCode = setTransactionalId(pEci);
+      break;
+   case cBeginTransactionFunction:
+      rtnCode = beginTransaction();
+      break;
+   case cCommitTransactionFunction:
+      rtnCode = commitTransaction();
+      break;
+   case cAbortTransactionFunction:
+      rtnCode = abortTransaction();
+      break;
+   case cConnectFunction:
+      rtnCode = connect();
+      break;
+   case cDisconnectFunction:
+      disconnect();
+      rtnCode = qtrue;
+      break;
    }
 
    EXTfldval rtnVal;
@@ -92,9 +92,7 @@ qbool MCWKafkaProducer::methodCall(EXTCompInfo *pEci)
    return rtnCode;
 }
 
-/*
-** Sets the broker url
-*/
+// Sets the broker url
 qbool MCWKafkaProducer::setBroker(EXTCompInfo *pEci)
 {
    std::string broker;
@@ -107,9 +105,7 @@ qbool MCWKafkaProducer::setBroker(EXTCompInfo *pEci)
    return qtrue;
 }
 
-/*
-** Sets the topic name
-*/
+// Sets the topic name
 qbool MCWKafkaProducer::setTopic(EXTCompInfo *pEci)
 {
    std::string topic;
@@ -122,9 +118,7 @@ qbool MCWKafkaProducer::setTopic(EXTCompInfo *pEci)
    return qtrue;
 }
 
-/*
-** Sets the timeout value
-*/
+// Sets the timeout value
 qbool MCWKafkaProducer::setTimeout(EXTCompInfo *pEci)
 {
    int timeout;
@@ -137,10 +131,8 @@ qbool MCWKafkaProducer::setTimeout(EXTCompInfo *pEci)
    return qtrue;
 }
 
-/*
-** Sets a config value in the producer objet
-*/
-qbool MCWKafkaProducer::setConfig(EXTCompInfo *pEci)
+// Sets a property value in the producer objet
+qbool MCWKafkaProducer::setProperty(EXTCompInfo *pEci)
 {
    std::string property;
    std::string value;
@@ -154,18 +146,16 @@ qbool MCWKafkaProducer::setConfig(EXTCompInfo *pEci)
       return qfalse;
    }
 
-   m_kafkaProducer->setConfig(property, value);
+   m_kafkaProducer->setProperty(property, value);
    return qtrue;
 }
 
-/*
-** Produces and sends one message
-*/
+// Produces and sends one message
 qbool MCWKafkaProducer::produce(EXTCompInfo *pEci)
 {
-   EKafkaProducerMessage message;
+   KafkaMessage message;
 
-   if (!getStringFromEXTCompInfo(pEci, 1, message.message)) {
+   if (!getStringFromEXTCompInfo(pEci, 1, message.payload)) {
       m_errorMessage = "It was not possible to access the parameter number 1.";
       return qfalse;
    }
@@ -182,24 +172,38 @@ qbool MCWKafkaProducer::produce(EXTCompInfo *pEci)
 
       message.headers.reserve(omnisList->rowCnt());
       for (qlong row = 1; row <= omnisList->rowCnt(); ++row) {
-         EKafkaProducerMessageHeader header;
+         KafkaMessageHeader header;
          getStringFromEXTqlist(row, 1, omnisList.get(), header.name);
          getStringFromEXTqlist(row, 2, omnisList.get(), header.value);
          message.headers.push_back(header);
       }
    }
 
-   std::vector<EKafkaProducerMessage> lstMessages = { message };
+   std::vector<KafkaMessage> lstMessages = { message };
    bool retCode = m_kafkaProducer->produce(lstMessages);
-   if (!retCode)
+   if (!retCode) {
       m_errorMessage = m_kafkaProducer->getErrorMessage();
+   }
+   else {
+      std::unique_ptr<EXTqlist> retList(getListFromEXTCompInfo(pEci, 5, false));
+      if (retList) {
+         retList->clear(listVlen);
+         addInteger64ColToEXTqlist(retList.get(), "Offset");
+         addIntegerColToEXTqlist(retList.get(), "Partition");
+         addDateTimeColToEXTqlist(retList.get(), "Timestamp");
+
+         qlong numLin = retList->insertRow();
+         longToEXTqlist(numLin, 1, lstMessages[0].resultOffset, retList.get());
+         intToEXTqlist(numLin, 2, lstMessages[0].resultPartition, retList.get());
+         dateTimeToEXTqlist(numLin, 3, std::chrono::milliseconds(lstMessages[0].timestamp), retList.get());
+         ECOsetParameterChanged(pEci, 5);
+      }
+   }
 
    return retCode ? qtrue : qfalse;
 }
 
-/*
-** Produces and sends various messages
-*/
+// Produces and sends various messages
 qbool MCWKafkaProducer::produceFromList(EXTCompInfo *pEci)
 {
    std::unique_ptr<EXTqlist> omnisList(getListFromEXTCompInfo(pEci, 1, false));
@@ -208,17 +212,17 @@ qbool MCWKafkaProducer::produceFromList(EXTCompInfo *pEci)
       return qfalse;
    }
 
-   if (omnisList->colCnt() != 5) {
+   if (omnisList->colCnt() != 7) {
       m_errorMessage = "The destination list must have five columns.";
       return qfalse;
    }
 
-   std::vector<EKafkaProducerMessage> lstMessages;
+   std::vector<KafkaMessage> lstMessages;
    lstMessages.reserve(omnisList->rowCnt());
 
    for (qlong row = 1; row <= omnisList->rowCnt(); ++row) {
-      EKafkaProducerMessage message;
-      getStringFromEXTqlist(row, 1, omnisList.get(), message.message);
+      KafkaMessage message;
+      getStringFromEXTqlist(row, 1, omnisList.get(), message.payload);
       getStringFromEXTqlist(row, 2, omnisList.get(), message.key);
       getIntFromEXTqlist(row, 3, omnisList.get(), message.partition);
 
@@ -231,7 +235,7 @@ qbool MCWKafkaProducer::produceFromList(EXTCompInfo *pEci)
 
          message.headers.reserve(headersList->rowCnt());
          for (qlong headerRow = 1; headerRow <= headersList->rowCnt(); ++headerRow) {
-            EKafkaProducerMessageHeader header;
+            KafkaMessageHeader header;
             getStringFromEXTqlist(headerRow, 1, headersList.get(), header.name);
             getStringFromEXTqlist(headerRow, 2, headersList.get(), header.value);
             message.headers.push_back(header);
@@ -242,60 +246,88 @@ qbool MCWKafkaProducer::produceFromList(EXTCompInfo *pEci)
    }
 
    bool retCode = m_kafkaProducer->produce(lstMessages);
-   if (!retCode)
+   if (!retCode) {
       m_errorMessage = m_kafkaProducer->getErrorMessage();
+   }
 
-   for (size_t i = 0; i < lstMessages.size(); ++i) 
-      boolToEXTqlist(static_cast<qlong>(i + 1), 5, lstMessages[i].sent, omnisList.get());
+   for (size_t i = 0; i < lstMessages.size(); ++i) {
+      qlong numLine = static_cast<qlong>(i + 1);
+      boolToEXTqlist(numLine, 5, lstMessages[i].delivered, omnisList.get());
+      longToEXTqlist(numLine, 6, lstMessages[i].resultOffset, omnisList.get());
+      intToEXTqlist(numLine, 7, lstMessages[i].resultPartition, omnisList.get());
+   }
 
    ECOsetParameterChanged(pEci, 1);
    return retCode ? qtrue : qfalse;
 }
 
-/*
-** Returns the error message of the last operation
-*/
-void MCWKafkaProducer::getErrorMessage(EXTCompInfo *pEci)
+// Returns the error message of the last operation
+void MCWKafkaProducer::getErrorMessage(EXTCompInfo *pEci) const
 {
    EXTfldval result;
    stringToEXTfldval(m_errorMessage, result);
    ECOaddParam(pEci, &result);
 }
 
-/*
-** Connects to the broker(s)
-*/
-qbool MCWKafkaProducer::connect(EXTCompInfo *pEci)
+// Connects to the broker(s)
+qbool MCWKafkaProducer::connect()
 {
-   std::map<std::string, std::string> kafkaConfig;
-
-   std::unique_ptr<EXTqlist> omnisList(getListFromEXTCompInfo(pEci, 1, false));
-   if (omnisList) {
-      if (omnisList->colCnt() != 2) {
-         m_errorMessage = "The consiguration list must have two columns.";
-         return qfalse;
-      }
-
-      for (int row = 1; row <= omnisList->rowCnt(); ++row) {
-         std::string configProperty;
-         std::string configValue;
-         getStringFromEXTqlist(row, 1, omnisList.get(), configProperty);
-         getStringFromEXTqlist(row, 2, omnisList.get(), configValue);
-         kafkaConfig[configProperty] = configValue;
-      }
-   }
-
-   bool retCode = m_kafkaProducer->connect(kafkaConfig);
-   if (!retCode)
+   bool retCode = m_kafkaProducer->connect();
+   if (!retCode) {
       m_errorMessage = m_kafkaProducer->getErrorMessage();
+   }
 
    return retCode ? qtrue : qfalse;
 }
 
-/*
-** Disconnects from the broker(s)
-*/
+// Disconnects from the broker(s)
 void MCWKafkaProducer::disconnect()
 {
    m_kafkaProducer->disconnect();
+}
+
+// Sets the transaction Id
+qbool MCWKafkaProducer::setTransactionalId(EXTCompInfo *pEci)
+{
+   std::string transactionalId;
+   if (!getStringFromEXTCompInfo(pEci, 1, transactionalId)) {
+      m_errorMessage = "It was not possible to access the parameter number 1.";
+      return qfalse;
+   }
+
+   m_kafkaProducer->setTransactionalId(transactionalId);
+   return qtrue;
+}
+
+// Begins the transaction
+qbool MCWKafkaProducer::beginTransaction()
+{
+   bool retCode = m_kafkaProducer->beginTransaction();
+   if (!retCode) {
+      m_errorMessage = m_kafkaProducer->getErrorMessage();
+   }
+
+   return retCode ? qtrue : qfalse;
+}
+
+// Finishes the transaction
+qbool MCWKafkaProducer::commitTransaction()
+{
+   bool retCode = m_kafkaProducer->commitTransaction();
+   if (!retCode) {
+      m_errorMessage = m_kafkaProducer->getErrorMessage();
+   }
+
+   return retCode ? qtrue : qfalse;
+}
+
+// Cancels the transaction
+qbool MCWKafkaProducer::abortTransaction()
+{
+   bool retCode = m_kafkaProducer->abortTransaction();
+   if (!retCode) {
+      m_errorMessage = m_kafkaProducer->getErrorMessage();
+   }
+
+   return retCode ? qtrue : qfalse;
 }

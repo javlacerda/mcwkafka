@@ -11,16 +11,6 @@
     </ProjectConfiguration>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="CKafkaBase_impl.cpp" />
-    <ClCompile Include="CKafkaConsumer.cpp" />
-    <ClCompile Include="CKafkaProducer.cpp" />
-    <ClCompile Include="KafkaUtils.cpp" />
-    <ClCompile Include="MCWKafka.cpp" />
-    <ClCompile Include="MCWKafkaConsumer.cpp" />
-    <ClCompile Include="MCWKafkaProducer.cpp" />
-    <ClCompile Include="Utils.cpp" />
-  </ItemGroup>
-  <ItemGroup>
     <None Include="MCWKafka.def" />
   </ItemGroup>
   <ItemGroup>
@@ -28,13 +18,43 @@
     <ResourceCompile Include="WinVersion.rc" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="CKafkaBase_impl.h" />
-    <ClInclude Include="CKafkaConsumer.h" />
-    <ClInclude Include="CKafkaProducer.h" />
+    <ClCompile Include="AvroDeserializer.cpp" />
+    <ClCompile Include="AvroSerializer.cpp" />
+    <ClCompile Include="KafkaAvroConsumer.cpp" />
+    <ClCompile Include="KafkaAvroProducer.cpp" />
+    <ClCompile Include="KafkaConnection.cpp" />
+    <ClCompile Include="KafkaConsumer.cpp" />
+    <ClCompile Include="KafkaProducer.cpp" />
+    <ClCompile Include="KafkaUtils.cpp" />
+    <ClCompile Include="MCWKafka.cpp" />
+    <ClCompile Include="MCWKafkaAvroConsumer.cpp" />
+    <ClCompile Include="MCWKafkaAvroProducer.cpp" />
+    <ClCompile Include="MCWKafkaConsumer.cpp" />
+    <ClCompile Include="MCWKafkaProducer.cpp" />
+    <ClCompile Include="MCWKafkaUtils.cpp" />
+    <ClCompile Include="MCWSchemaUtils.cpp" />
+    <ClCompile Include="SchemaRegistryClient.cpp" />
+    <ClCompile Include="SchemaUtils.cpp" />
+    <ClCompile Include="Utils.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="AvroDeserializer.h" />
+    <ClInclude Include="AvroSerializer.h" />
+    <ClInclude Include="KafkaAvroConsumer.h" />
+    <ClInclude Include="KafkaAvroProducer.h" />
+    <ClInclude Include="KafkaConnection.h" />
+    <ClInclude Include="KafkaConsumer.h" />
+    <ClInclude Include="KafkaProducer.h" />
     <ClInclude Include="KafkaUtils.h" />
     <ClInclude Include="MCWKafka.h" />
+    <ClInclude Include="MCWKafkaAvroConsumer.h" />
+    <ClInclude Include="MCWKafkaAvroProducer.h" />
     <ClInclude Include="MCWKafkaConsumer.h" />
     <ClInclude Include="MCWKafkaProducer.h" />
+    <ClInclude Include="MCWKafkaUtils.h" />
+    <ClInclude Include="MCWSchemaUtils.h" />
+    <ClInclude Include="SchemaRegistryClient.h" />
+    <ClInclude Include="SchemaUtils.h" />
     <ClInclude Include="Utils.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
@@ -118,13 +138,14 @@
       <DebugInformationFormat>None</DebugInformationFormat>
       <LanguageStandard>stdcpp17</LanguageStandard>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
     </ClCompile>
     <ResourceCompile>
       <PreprocessorDefinitions>NDEBUG;isunicode;_UNICODE;UNICODE;is64bit;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <Culture>0x0809</Culture>
     </ResourceCompile>
     <Link>
-      <AdditionalDependencies>complib.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>complib.lib;Iphlpapi.lib;Crypt32.lib;Wldap32.lib;Ws2_32.lib;Normaliz.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <OutputFile>$(OutDir)$(TargetName).dll</OutputFile>
       <SuppressStartupBanner>true</SuppressStartupBanner>
       <AdditionalLibraryDirectories>..\..\OmnisSdk11_1_37255\libs\Release_mt_x64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
@@ -172,13 +193,14 @@
       <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
       <LanguageStandard>stdcpp17</LanguageStandard>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
     </ClCompile>
     <ResourceCompile>
       <PreprocessorDefinitions>_DEBUG;isunicode;_UNICODE;UNICODE;is64bit;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <Culture>0x0809</Culture>
     </ResourceCompile>
     <Link>
-      <AdditionalDependencies>complib.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>complib.lib;Iphlpapi.lib;Crypt32.lib;Wldap32.lib;Ws2_32.lib;Normaliz.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <OutputFile>$(OutDir)$(TargetName).dll</OutputFile>
       <SuppressStartupBanner>true</SuppressStartupBanner>
       <AdditionalLibraryDirectories>..\..\OmnisSdk11_1_37255\libs\Debug_mt_x64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
