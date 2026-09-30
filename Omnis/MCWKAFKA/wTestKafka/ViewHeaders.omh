@@ -1,7 +1,0 @@
-If ivLstMessagesConsumer.$linecount=0|ivLstMessagesConsumer.$line=0
-	OK message Erro (Icon) {No line selected.}
-	Quit method
-End If
-
-Do $clib.$windows.wViewHeaders.$openmodal("*",kWindowCenter,ivLstMessagesConsumer.Headers)
-Quit method
