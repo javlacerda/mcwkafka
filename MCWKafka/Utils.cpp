@@ -712,7 +712,9 @@ void sendToOmnisTraceLog(const char *msg1, const str255 &msg2)
    ECOaddTraceLine(&msgStr1, const_cast<str255 *>(&msg2));
 }
 
+#ifdef _WIN32
 // Send information to Omnis trace log
+// Windows only: str255 takes wchar_t text there because qoschar is wchar_t
 void sendToOmnisTraceLog(const char *msg1, const wchar_t *msg2)
 {
    CHRconvFromBytes conv1(reinterpret_cast<qbyte *>(const_cast<char *>(msg1)));
@@ -720,6 +722,7 @@ void sendToOmnisTraceLog(const char *msg1, const wchar_t *msg2)
    str255 msgStr2(msg2);
    ECOaddTraceLine(&msgStr1, &msgStr2);
 }
+#endif
 
 // Checks if one param exists
 bool checkParamExists(EXTCompInfo *pEci, qlong paramID)

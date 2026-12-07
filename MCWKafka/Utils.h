@@ -87,7 +87,11 @@ qshort addDateTimeColToEXTqlist(EXTqlist *destList, const char *name);
 
 void sendToOmnisTraceLog(const char *msg);
 void sendToOmnisTraceLog(const char *msg1, const char *msg2);
+#ifdef _WIN32
+// Windows only: str255 takes wchar_t text there because qoschar is wchar_t
+// (on Linux qoschar is UTF-8 char)
 void sendToOmnisTraceLog(const char *msg1, const wchar_t *msg2);
+#endif
 void sendToOmnisTraceLog(const char *msg1, const str255 &msg2);
 
 bool checkParamExists(EXTCompInfo *pEci, qlong paramID);
