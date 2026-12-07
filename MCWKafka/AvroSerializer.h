@@ -15,7 +15,12 @@
 
 #include <string>
 #include <vector>
+#include <map>
+#include <memory>
+#include <utility>
 #include <cstdint>
+
+namespace avro { class ValidSchema; }
 
 // AvroSerializer
 //
@@ -47,8 +52,25 @@ public:
    // "order-42" does not need to be pre-quoted as "\"order-42\"").
    //
    // Union fields are resolved either from Avro JSON encoding
-   // ({"TypeName": value}) or automatically by matching the JSON value type
-   // to the available union branches.
+   // ({"TypeName": value}) or automatically: branches whose type matches the
+   // JSON value type are tried first, then the remaining ones, and the first
+   // branch the value converts to is used.
+   //
+   // Record fields missing from the JSON take the schema "default"; without a
+   // default, a nullable (union with "null") field is set to null and any
+   // other field is an error.
+   //
+   // Logical types:
+   //   decimal (bytes/fixed)  — JSON number or string, e.g. 99.9 or "99.90".
+   //                            More decimal places than the scale is an error.
+   //   date                   — days since epoch, or "YYYY-MM-DD".
+   //   time-millis/micros     — time of day as a number, or "HH:MM[:SS[.fff]]".
+   //   timestamp-* / local-timestamp-*
+   //                          — number, or "YYYY-MM-DD[THH:MM[:SS[.fff]]][Z|+HH:MM]".
+   //                            A timestamp without offset is taken as UTC.
+   //
+   // Conversion errors report the path of the offending field,
+   // e.g. "items[2].qty: expected int, got string \"abc\"".
    //
    // Returns false on error — call getErrorMessage() for details.
    bool serializeJson(const std::string &schemaStr, int32_t schemaId, const std::string &jsonPayload, std::vector<uint8_t> &outPayload);
@@ -61,7 +83,13 @@ private:
    //   [0x00][schemaId BE 4 bytes][avroBinary...]
    static void prependFraming(int32_t schemaId, const std::vector<uint8_t> &avroBinary, std::vector<uint8_t> &outPayload);
 
+   // Returns the compiled schema for 'schemaId', compiling it on first use.
+   const avro::ValidSchema &compileSchema(int32_t schemaId, const std::string &schemaStr);
+
    std::string m_errorMessage;
+
+   // Compiled schema cache: schema ID -> (schema text, compiled schema)
+   std::map<int32_t, std::pair<std::string, std::shared_ptr<avro::ValidSchema>>> m_schemaCache;
 };
 
 #endif // _AVRO_SERIALIZER_H_

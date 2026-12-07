@@ -118,6 +118,12 @@ qbool MCWKafkaConsumer::setTopic(EXTCompInfo *pEci)
       return qfalse;
    }
 
+   // Only applied by connect(): changing it while connected would have no effect
+   if (m_kafkaConsumer->isConnected()) {
+      m_errorMessage = "The topic cannot be changed while connected. Call $disconnect() first.";
+      return qfalse;
+   }
+
    m_kafkaConsumer->setTopic(topic);
    return qtrue;
 }
@@ -128,6 +134,12 @@ qbool MCWKafkaConsumer::setGroupId(EXTCompInfo *pEci)
    std::string groupId;
    if (!getStringFromEXTCompInfo(pEci, 1, groupId)) {
       m_errorMessage = "It was not possible to access the parameter number 1.";
+      return qfalse;
+   }
+
+   // Only applied by connect(): changing it while connected would have no effect
+   if (m_kafkaConsumer->isConnected()) {
+      m_errorMessage = "The group ID cannot be changed while connected. Call $disconnect() first.";
       return qfalse;
    }
 
@@ -144,6 +156,12 @@ qbool MCWKafkaConsumer::setClientId(EXTCompInfo *pEci)
       return qfalse;
    }
 
+   // Only applied by connect(): changing it while connected would have no effect
+   if (m_kafkaConsumer->isConnected()) {
+      m_errorMessage = "The client ID cannot be changed while connected. Call $disconnect() first.";
+      return qfalse;
+   }
+
    m_kafkaConsumer->setClientId(clientId);
    return qtrue;
 }
@@ -157,6 +175,11 @@ qbool MCWKafkaConsumer::setTimeout(EXTCompInfo *pEci)
       return qfalse;
    }
 
+   if (timeout <= 0) {
+      m_errorMessage = "The timeout must be greater than zero.";
+      return qfalse;
+   }
+
    m_kafkaConsumer->setTimeout(timeout);
    return qtrue;
 }
@@ -167,6 +190,12 @@ qbool MCWKafkaConsumer::setPartition(EXTCompInfo *pEci)
    int partition;
    if (!getIntFromEXTCompInfo(pEci, 1, partition)) {
       m_errorMessage = "It was not possible to access the parameter number 1.";
+      return qfalse;
+   }
+
+   // Only applied by connect(): changing it while connected would have no effect
+   if (m_kafkaConsumer->isConnected()) {
+      m_errorMessage = "The partition cannot be changed while connected. Call $disconnect() first.";
       return qfalse;
    }
 
@@ -226,35 +255,38 @@ qbool MCWKafkaConsumer::consume(EXTCompInfo *pEci)
    std::vector<KafkaConsumedMessage> consumedMessages;
 
    bool retVal = m_kafkaConsumer->consume(maxMessages, timeoutMs, consumedMessages);
-   if (retVal) {
-      for (const auto &message : consumedMessages) {
-         qlong numLin = retList->insertRow();
-         stringToEXTqlist(numLin, 1, message.topic, retList.get());
-         longToEXTqlist(numLin, 2, message.offset, retList.get());
-         intToEXTqlist(numLin, 3, message.partition, retList.get());
-         dateTimeToEXTqlist(numLin, 4, std::chrono::milliseconds(message.timestamp), retList.get());
-         stringToEXTqlist(numLin, 5, message.key, retList.get());
-         stringToEXTqlist(numLin, 6, message.payload, retList.get());
-
-         if (message.headers.size() > 0) {
-            std::unique_ptr<EXTqlist> headerList(new EXTqlist(listVlen));
-            addCharacterColToEXTqlist(headerList.get(), maxcharlen, "Name");
-            addCharacterColToEXTqlist(headerList.get(), maxcharlen, "Value");
-
-            for (const auto &header : message.headers) {
-               qlong numLinHeader = headerList->insertRow();
-               stringToEXTqlist(numLinHeader, 1, header.name, headerList.get());
-               stringToEXTqlist(numLinHeader, 2, header.value, headerList.get());
-            }
-
-            listToEXTqlist(numLin, 7, headerList.get(), retList.get(), true);
-         }
-      }
-      ECOsetParameterChanged(pEci, 3);
-   }
-   else {
+   if (!retVal) {
       m_errorMessage = m_kafkaConsumer->getErrorMessage();
    }
+
+   // The list is always filled, even on error: these messages were already
+   // read from Kafka and their offsets may already be committed.
+   for (const auto &message : consumedMessages) {
+      qlong numLin = retList->insertRow();
+      stringToEXTqlist(numLin, 1, message.topic, retList.get());
+      longToEXTqlist(numLin, 2, message.offset, retList.get());
+      intToEXTqlist(numLin, 3, message.partition, retList.get());
+      if (message.timestamp >= 0) {   // -1 = timestamp not available: leave the cell empty
+         dateTimeToEXTqlist(numLin, 4, std::chrono::milliseconds(message.timestamp), retList.get());
+      }
+      stringToEXTqlist(numLin, 5, message.key, retList.get());
+      stringToEXTqlist(numLin, 6, message.payload, retList.get());
+
+      if (message.headers.size() > 0) {
+         std::unique_ptr<EXTqlist> headerList(new EXTqlist(listVlen));
+         addCharacterColToEXTqlist(headerList.get(), maxcharlen, "Name");
+         addCharacterColToEXTqlist(headerList.get(), maxcharlen, "Value");
+
+         for (const auto &header : message.headers) {
+            qlong numLinHeader = headerList->insertRow();
+            stringToEXTqlist(numLinHeader, 1, header.name, headerList.get());
+            stringToEXTqlist(numLinHeader, 2, header.value, headerList.get());
+         }
+
+         listToEXTqlist(numLin, 7, headerList.get(), retList.get(), true);
+      }
+   }
+   ECOsetParameterChanged(pEci, 3);
 
    return retVal ? qtrue : qfalse;
 }

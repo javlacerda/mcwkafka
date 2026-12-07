@@ -87,12 +87,22 @@ void KafkaUtils_impl::disconnect()
 bool KafkaUtils_impl::getTopics(std::vector<std::string> &topics)
 {
    m_errorMessage = "";
+   clearClientErrors();
    topics.clear();
 
    if (!m_connected) {
       m_errorMessage = "Not connected. Call connect() before getTopics().";
       return false;
    }
+
+   if (checkFatalError()) {
+      return false;
+   }
+
+   // Serve (and discard) callbacks queued since the previous operation, so
+   // that only the errors raised by this request are reported
+   rd_kafka_poll(m_kafka, 0);
+   clearClientErrors();
 
    const rd_kafka_metadata_t *metadata = nullptr;
 
@@ -105,6 +115,11 @@ bool KafkaUtils_impl::getTopics(std::vector<std::string> &topics)
 
    if (err != RD_KAFKA_RESP_ERR_NO_ERROR) {
       m_errorMessage = "Metadata request failed: " + std::string(rd_kafka_err2str(err));
+
+      // The underlying cause (connection refused, SSL/SASL failure, unknown host...)
+      // is reported through the error callback, which is only served by rd_kafka_poll()
+      rd_kafka_poll(m_kafka, 0);
+      appendClientErrors();
       return false;
    }
 

@@ -137,8 +137,11 @@ bool KafkaAvroConsumer::consume(int maxMessages, int timeoutMs, std::vector<Kafk
 
    messages.reserve(messages.size() + rawMessages.size());
 
-   // Deserialize each message
-   int failCount = 0;
+   // Deserialize each message.
+   // A message that fails is still returned, with 'error' set and an empty
+   // payload, so one bad message never hides the rest of the batch.
+   int         failCount = 0;
+   std::string firstError;
    for (const auto &raw : rawMessages) {
       KafkaAvroConsumedMessage msg;
       msg.topic = raw.topic;
@@ -157,9 +160,8 @@ bool KafkaAvroConsumer::consume(int maxMessages, int timeoutMs, std::vector<Kafk
          msg.error = payloadBytes.size() < 5
             ? "Payload too short for Confluent framing (" + std::to_string(payloadBytes.size()) + " bytes)."
             : "Invalid Confluent magic byte in message at offset " + std::to_string(raw.offset) + ".";
-         ++failCount;
-         if (m_errorMessage.empty()) {
-            m_errorMessage = msg.error;
+         if (++failCount == 1) {
+            firstError = msg.error;
          }
          messages.push_back(std::move(msg));
          continue;
@@ -169,9 +171,8 @@ bool KafkaAvroConsumer::consume(int maxMessages, int timeoutMs, std::vector<Kafk
       SchemaInfo schemaInfo;
       if (!m_schemaRegistry->getSchemaById(msg.schemaId, schemaInfo)) {
          msg.error = "Schema Registry error for schema ID " + std::to_string(msg.schemaId) + ": " + m_schemaRegistry->getErrorMessage();
-         ++failCount;
-         if (m_errorMessage.empty()) {
-            m_errorMessage = msg.error;
+         if (++failCount == 1) {
+            firstError = msg.error;
          }
          messages.push_back(std::move(msg));
          continue;
@@ -181,9 +182,8 @@ bool KafkaAvroConsumer::consume(int maxMessages, int timeoutMs, std::vector<Kafk
       int32_t parsedId = -1;
       if (!m_deserializer->deserialize(payloadBytes, schemaInfo.schemaStr, parsedId, msg.jsonPayload)) {
          msg.error = "Avro deserialization failed (schema ID " + std::to_string(msg.schemaId) + "): " + m_deserializer->getErrorMessage();
-         ++failCount;
-         if (m_errorMessage.empty()) {
-            m_errorMessage = msg.error;
+         if (++failCount == 1) {
+            firstError = msg.error;
          }
          messages.push_back(std::move(msg));
          continue;
@@ -195,12 +195,12 @@ bool KafkaAvroConsumer::consume(int maxMessages, int timeoutMs, std::vector<Kafk
 
          size_t keyAvroOffset = 0;
          if (!AvroDeserializer::parseFraming(keyBytes, msg.keySchemaId, keyAvroOffset)) {
+            msg.jsonPayload.clear();  // payload is only returned when the whole message decodes
             msg.error = keyBytes.size() < 5
                ? "Key too short for Confluent framing (" + std::to_string(keyBytes.size()) + " bytes)."
                : "Invalid Confluent magic byte in key of message at offset " + std::to_string(raw.offset) + ".";
-            ++failCount;
-            if (m_errorMessage.empty()) {
-               m_errorMessage = msg.error;
+            if (++failCount == 1) {
+               firstError = msg.error;
             }
             messages.push_back(std::move(msg));
             continue;
@@ -208,10 +208,10 @@ bool KafkaAvroConsumer::consume(int maxMessages, int timeoutMs, std::vector<Kafk
 
          SchemaInfo keySchemaInfo;
          if (!m_schemaRegistry->getSchemaById(msg.keySchemaId, keySchemaInfo)) {
+            msg.jsonPayload.clear();
             msg.error = "Schema Registry error for key schema ID " + std::to_string(msg.keySchemaId) + ": " + m_schemaRegistry->getErrorMessage();
-            ++failCount;
-            if (m_errorMessage.empty()) {
-               m_errorMessage = msg.error;
+            if (++failCount == 1) {
+               firstError = msg.error;
             }
             messages.push_back(std::move(msg));
             continue;
@@ -220,10 +220,10 @@ bool KafkaAvroConsumer::consume(int maxMessages, int timeoutMs, std::vector<Kafk
          int32_t     parsedKeySchemaId = -1;
          std::string decodedKey;
          if (!m_deserializer->deserialize(keyBytes, keySchemaInfo.schemaStr, parsedKeySchemaId, decodedKey)) {
+            msg.jsonPayload.clear();
             msg.error = "Avro key deserialization failed (schema ID " + std::to_string(msg.keySchemaId) + "): " + m_deserializer->getErrorMessage();
-            ++failCount;
-            if (m_errorMessage.empty()) {
-               m_errorMessage = msg.error;
+            if (++failCount == 1) {
+               firstError = msg.error;
             }
             messages.push_back(std::move(msg));
             continue;
@@ -233,6 +233,18 @@ bool KafkaAvroConsumer::consume(int maxMessages, int timeoutMs, std::vector<Kafk
       }
 
       messages.push_back(std::move(msg));
+   }
+
+   if (failCount > 0) {
+      const std::string summary = std::to_string(failCount) + " of " + std::to_string(rawMessages.size()) +
+         " message(s) could not be deserialized. First failure: " + firstError;
+
+      if (m_errorMessage.empty()) {
+         m_errorMessage = summary;
+      }
+      else {
+         m_errorMessage += "\n" + summary;
+      }
    }
 
    return pollOk && (failCount == 0);

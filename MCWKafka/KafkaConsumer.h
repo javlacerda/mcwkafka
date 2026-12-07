@@ -13,17 +13,17 @@
 
 // Identifies a specific partition offset to be committed.
 //
-// 'offset' must be the next offset to fetch, i.e. the last consumed offset + 1.
-// Kafka convention: committing offset N means "I have processed up to N-1,
-// resume from N on the next session."
+// 'offset' is the offset of the last processed message. commitSync() adds 1
+// before committing, following the Kafka convention that the committed offset
+// is the next offset to fetch ("processed up to N, resume from N+1").
 //
 // Convenience: build from a received message with
-//   { msg.topic, msg.partition, msg.offset + 1 }
+//   { msg.topic, msg.partition, msg.offset }
 struct KafkaCommitOffset
 {
    std::string topic;
    int32_t     partition = -1;
-   int64_t     offset    = -1;  // next offset to fetch = last consumed offset + 1
+   int64_t     offset    = -1;  // offset of the last processed message
 };
 
 // Structure representing a message received from Kafka.
@@ -99,10 +99,12 @@ public:
    // e.g. setProperty("auto.offset.reset", "earliest")
    void setProperty(const std::string &property, const std::string &value);
 
-   // Sets the poll/flush timeout in seconds. Default: 10.
+   // Sets how long connect() waits for the broker, in seconds. Default: 10.
+   // consume() uses its own timeoutMs parameter.
    void setTimeout(int timeoutSeconds);
 
-   // Subscribes to the topic and starts consuming.
+   // Subscribes to the topic and checks that the broker is reachable
+   // within the timeout set by setTimeout().
    // Returns false on failure — call getErrorMessage() for details.
    bool connect();
 
@@ -112,19 +114,20 @@ public:
    // Returns true if currently connected and subscribed.
    bool isConnected() const;
 
-   // Polls for up to maxMessages, waiting up to timeoutMs milliseconds
-   // per poll round.  Appended messages are stored in 'messages'.
+   // Polls for up to maxMessages, waiting at most timeoutMs milliseconds in
+   // total for the whole call. Received messages are appended to 'messages'.
+   // Transient errors (end of partition, broker reconnects) do not fail the call.
    // Returns false on error — call getErrorMessage() for details.
    // On partial success (some messages received before an error),
    // 'messages' contains the messages read so far and false is returned.
    bool consume(int maxMessages, int timeoutMs, std::vector<KafkaConsumedMessage> &messages);
 
    // Commits the supplied offsets to the broker synchronously.
-   // Only useful when auto-commit is disabled (setAutoCommit(false)).
+   // Only useful when auto-commit is disabled
+   // (setProperty("enable.auto.commit", "false")).
    //
-   // Each entry in 'offsets' specifies the exact topic/partition/offset
-   // to commit. The offset value must be the next offset to fetch
-   // (last consumed offset + 1).
+   // Each entry in 'offsets' specifies the topic/partition and the offset of
+   // the last processed message (see KafkaCommitOffset).
    //
    // Returns false on error — call getErrorMessage() for details.
    bool commitSync(const std::vector<KafkaCommitOffset> &offsets);

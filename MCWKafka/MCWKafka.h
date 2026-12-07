@@ -34,7 +34,6 @@ const qlong cSetClientIdFunction = 18;
 const qlong cGetTopicsFunction = 19;
 const qlong cGetErrorMessageFunction = 20;
 const qlong cSetIncludeInternalTopicsFunction = 21;
-const qlong cSetSchemaRegistryCredentialsFunction = 22;
 const qlong cGetSubjectsFunction = 23;
 const qlong cGetSchemaBySubjectFunction = 24;
 const qlong cGetSchemaByIdFunction = 25;

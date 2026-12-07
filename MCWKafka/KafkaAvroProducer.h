@@ -45,7 +45,7 @@ struct KafkaAvroJsonMessage
    // this must instead be a JSON object string matching that schema
    // (same convention as jsonPayload) — it will be Avro-serialised too.
    std::string                     key;
-   std::string                     jsonPayload;  // flat JSON object {"field":"value",...}
+   std::string                     jsonPayload;  // JSON object matching the value schema (nested values allowed)
    int32_t                         partition = -1;  // -1 = auto-assign
    std::vector<KafkaMessageHeader> headers;
 
@@ -74,12 +74,11 @@ class AvroSerializer;
 //
 //   if (!producer.connect()) { ... }
 //
-//   KafkaAvroMessage msg;
+//   KafkaAvroJsonMessage msg;
 //   msg.key = "order-001";
-//   msg.fields["orderId"] = "001";
-//   msg.fields["amount"]  = "99.90";
+//   msg.jsonPayload = R"({"orderId":"001","amount":"99.90"})";
 //
-//   std::vector<KafkaAvroMessage> msgs = { msg };
+//   std::vector<KafkaAvroJsonMessage> msgs = { msg };
 //   if (!producer.produce(msgs)) { ... }
 //   producer.disconnect();
 class KafkaAvroProducer
@@ -117,7 +116,10 @@ public:
    bool abortTransaction();
 
    // Sets the Kafka topic to produce to.
-   void setTopic(const std::string &topic);
+   // Can also be called while connected: the following produce() calls use the
+   // new topic, and the schemas are resolved again for its default subjects.
+   // Returns false on error — call getErrorMessage() for details.
+   bool setTopic(const std::string &topic);
 
    // Sets an individual librdkafka configuration property.
    void setKafkaProperty(const std::string &property, const std::string &value);

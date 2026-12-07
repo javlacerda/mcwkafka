@@ -17,7 +17,12 @@
 
 #include <string>
 #include <vector>
+#include <map>
+#include <memory>
+#include <utility>
 #include <cstdint>
+
+namespace avro { class ValidSchema; }
 
 // AvroDeserializer
 //
@@ -33,6 +38,9 @@
 //   double  -> number
 //   string  -> string
 //   bytes   -> string (raw bytes)
+//   fixed   -> string (raw bytes)
+//   decimal -> string with the exact value, e.g. "99.90" (bytes or fixed)
+//   date / time / timestamp logical types -> number (underlying int / long)
 //   record  -> object  (recursive)
 //   array   -> array   (recursive)
 //   map     -> object  (recursive)
@@ -67,7 +75,13 @@ public:
    std::string getErrorMessage() const;
 
 private:
+   // Returns the compiled schema for 'schemaId', compiling it on first use.
+   const avro::ValidSchema &compileSchema(int32_t schemaId, const std::string &schemaStr);
+
    std::string m_errorMessage;
+
+   // Compiled schema cache: schema ID -> (schema text, compiled schema)
+   std::map<int32_t, std::pair<std::string, std::shared_ptr<avro::ValidSchema>>> m_schemaCache;
 };
 
 #endif // _AVRO_DESERIALIZER_H_

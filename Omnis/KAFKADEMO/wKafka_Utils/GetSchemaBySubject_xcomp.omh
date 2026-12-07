@@ -1,4 +1,4 @@
-Do lvoUtils.$seturl(ivcSchemaRegistryUrl)
+Do lvoUtils.$setschemaregistryurl(ivcSchemaRegistryUrl)
 Do lvoUtils.$getschemabysubject(ivcSubjectGetSchemaFromSubject,lvRowReturn) Returns lvbOk
 If not(lvbOk)
 	Do $cwind.$showmessage(lvoUtils.$geterrormessage(),"Error")

@@ -47,13 +47,10 @@ qbool MCWSchemaUtils::methodCall(EXTCompInfo * pEci)
 
    switch (funcId) {
    case cSetSchemaRegistryUrlFunction:
-      rtnCode = setUrl(pEci);
+      rtnCode = setSchemaRegistryUrl(pEci);
       break;
    case cSetTimeoutFunction:
       rtnCode = setTimeout(pEci);
-      break;
-   case cSetSchemaRegistryCredentialsFunction:
-      rtnCode = setCredentials(pEci);
       break;
    case cGetSubjectsFunction:
       rtnCode = getSubjects(pEci);
@@ -75,10 +72,8 @@ qbool MCWSchemaUtils::methodCall(EXTCompInfo * pEci)
    return rtnCode;
 }
 
-/*
-** Sets the schema registry url
-*/
-qbool MCWSchemaUtils::setUrl(EXTCompInfo * pEci)
+// Sets the Schema Registry URL and, optionally, its credentials
+qbool MCWSchemaUtils::setSchemaRegistryUrl(EXTCompInfo * pEci)
 {
    std::string url;
    if (!getStringFromEXTCompInfo(pEci, 1, url)) {
@@ -86,7 +81,20 @@ qbool MCWSchemaUtils::setUrl(EXTCompInfo * pEci)
       return qfalse;
    }
 
+   if (url.empty()) {
+      m_errorMessage = "The Schema Registry URL cannot be empty.";
+      return qfalse;
+   }
+
+   std::string user;
+   getStringFromEXTCompInfo(pEci, 2, user, true);
+
+   std::string password;
+   getStringFromEXTCompInfo(pEci, 3, password, true);
+
+   // Same behaviour as the Avro producer/consumer: credentials omitted = no authentication
    m_schemaUtils->setUrl(url);
+   m_schemaUtils->setCredentials(user, password);
    return qtrue;
 }
 
@@ -99,26 +107,12 @@ qbool MCWSchemaUtils::setTimeout(EXTCompInfo * pEci)
       return qfalse;
    }
 
+   if (timeout <= 0) {
+      m_errorMessage = "The timeout must be greater than zero.";
+      return qfalse;
+   }
+
    m_schemaUtils->setTimeout(timeout);
-   return qtrue;
-}
-
-// Sets tjhe credentials used to connecto to the server
-qbool MCWSchemaUtils::setCredentials(EXTCompInfo * pEci)
-{
-   std::string user;
-   if (!getStringFromEXTCompInfo(pEci, 1, user)) {
-      m_errorMessage = "It was not possible to access the parameter number 1.";
-      return qfalse;
-   }
-
-   std::string password;
-   if (!getStringFromEXTCompInfo(pEci, 2, password)) {
-      m_errorMessage = "It was not possible to access the parameter number 2.";
-      return qfalse;
-   }
-
-   m_schemaUtils->setCredentials(user, password);
    return qtrue;
 }
 

@@ -123,7 +123,11 @@ qbool MCWKafkaAvroProducer::setTopic(EXTCompInfo *pEci)
       return qfalse;
    }
 
-   m_kafkaProducer->setTopic(topic);
+   if (!m_kafkaProducer->setTopic(topic)) {
+      m_errorMessage = m_kafkaProducer->getErrorMessage();
+      return qfalse;
+   }
+
    return qtrue;
 }
 
@@ -178,6 +182,11 @@ qbool MCWKafkaAvroProducer::setTimeout(EXTCompInfo *pEci)
    int timeout;
    if (!getIntFromEXTCompInfo(pEci, 1, timeout)) {
       m_errorMessage = "It was not possible to access the parameter number 1.";
+      return qfalse;
+   }
+
+   if (timeout <= 0) {
+      m_errorMessage = "The timeout must be greater than zero.";
       return qfalse;
    }
 
@@ -249,7 +258,9 @@ qbool MCWKafkaAvroProducer::produce(EXTCompInfo *pEci)
          qlong numLin = retLst->insertRow();
          longToEXTqlist(numLin, 1, lstMessages[0].resultOffset, retLst.get());
          intToEXTqlist(numLin, 2, lstMessages[0].resultPartition, retLst.get());
-         dateTimeToEXTqlist(numLin, 3, std::chrono::milliseconds(lstMessages[0].timestamp), retLst.get());
+         if (lstMessages[0].timestamp >= 0) {   // -1 = timestamp not available: leave the cell empty
+            dateTimeToEXTqlist(numLin, 3, std::chrono::milliseconds(lstMessages[0].timestamp), retLst.get());
+         }
          ECOsetParameterChanged(pEci, 5);
       }
    }

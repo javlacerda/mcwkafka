@@ -5,43 +5,55 @@
 #include "SchemaUtils.h"
 
 // Constructor
-// Creates a SchemaUtils instance and initializes the Schema Registry client.
 SchemaUtils::SchemaUtils() : m_registry(nullptr)
 {
 }
 
-// Schema Registry configuration
+// Configuration
+// The setters only store the values, so they can be called in any order.
+// The Schema Registry client is (re)created by ensureRegistry() on the next operation.
+
+// Sets the base URL of the Schema Registry.
 void SchemaUtils::setUrl(const std::string &url)
 {
-   m_registry = std::make_unique<SchemaRegistryClient>(url);
+   m_url = url;
+   m_configChanged = true;
 }
 
-// Configuration
 // Sets authentication credentials for the Schema Registry connection.
-bool SchemaUtils::setCredentials(const std::string &user, const std::string &password)
+void SchemaUtils::setCredentials(const std::string &user, const std::string &password)
 {
-   m_errorMessage = "";
-
-   if (!m_registry) {
-      m_errorMessage = "Url not defined. Call setUrl before setting other parameters.";
-      return false;
-   }
-
-   m_registry->setCredentials(user, password);
-   return true;
+   m_user = user;
+   m_password = password;
+   m_configChanged = true;
 }
 
 // Sets the request timeout used when communicating with the Schema Registry.
-bool SchemaUtils::setTimeout(int timeoutSeconds)
+void SchemaUtils::setTimeout(int timeoutSeconds)
 {
-   m_errorMessage = "";
+   m_timeoutSecs = timeoutSeconds;
+   m_configChanged = true;
+}
 
-   if (!m_registry) {
-      m_errorMessage = "Url not defined. Call setUrl before setting other parameters.";
+// Creates the Schema Registry client with the current configuration, or
+// recreates it if the configuration changed since it was created.
+// Returns false and sets m_errorMessage if the URL was not set.
+bool SchemaUtils::ensureRegistry()
+{
+   if (m_url.empty()) {
+      m_errorMessage = "Schema Registry URL not set. Call setUrl() first.";
       return false;
    }
 
-   m_registry->setTimeout(timeoutSeconds);
+   if (!m_registry || m_configChanged) {
+      m_registry = std::make_unique<SchemaRegistryClient>(m_url);
+      m_registry->setTimeout(m_timeoutSecs);
+      if (!m_user.empty()) {
+         m_registry->setCredentials(m_user, m_password);
+      }
+      m_configChanged = false;
+   }
+
    return true;
 }
 
@@ -51,8 +63,7 @@ bool SchemaUtils::registerSchema(const std::string &subject, const std::string &
 {
    m_errorMessage = "";
 
-   if (!m_registry) {
-      m_errorMessage = "Url not defined. Call setUrl before setting other parameters.";
+   if (!ensureRegistry()) {
       return false;
    }
 
@@ -69,6 +80,10 @@ bool SchemaUtils::getSchemaBySubject(const std::string &subject, SchemaInfo &inf
 {
    m_errorMessage = "";
 
+   if (!ensureRegistry()) {
+      return false;
+   }
+
    if (!m_registry->getSchema(subject, info)) {
       m_errorMessage = m_registry->getErrorMessage();
       return false;
@@ -82,6 +97,10 @@ bool SchemaUtils::getSchemaById(int32_t schemaId, SchemaInfo &info)
 {
    m_errorMessage = "";
 
+   if (!ensureRegistry()) {
+      return false;
+   }
+
    if (!m_registry->getSchemaById(schemaId, info)) {
       m_errorMessage = m_registry->getErrorMessage();
       return false;
@@ -94,6 +113,10 @@ bool SchemaUtils::getSchemaById(int32_t schemaId, SchemaInfo &info)
 bool SchemaUtils::getSubjects(std::vector<std::string> &subjects)
 {
    m_errorMessage = "";
+
+   if (!ensureRegistry()) {
+      return false;
+   }
 
    if (!m_registry->getSubjects(subjects)) {
       m_errorMessage = m_registry->getErrorMessage();

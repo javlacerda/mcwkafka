@@ -1,6 +1,6 @@
 Do ivLstSubjects.$clear()
 
-Do lvoUtils.$seturl(ivcSchemaRegistryUrl)
+Do lvoUtils.$setschemaregistryurl(ivcSchemaRegistryUrl)
 Do lvoUtils.$getsubjects(lvLstSubjects) Returns lvbOk
 If not(lvbOk)
 	Do $cwind.$showmessage(lvoUtils.$geterrormessage(),"Error")

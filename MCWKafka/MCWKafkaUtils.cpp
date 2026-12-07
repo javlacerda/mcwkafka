@@ -101,6 +101,11 @@ qbool MCWKafkaUtils::setTimeout(EXTCompInfo * pEci)
       return qfalse;
    }
 
+   if (timeout <= 0) {
+      m_errorMessage = "The timeout must be greater than zero.";
+      return qfalse;
+   }
+
    m_kafkaUtils->setTimeout(timeout);
    return qtrue;
 }

@@ -11,7 +11,7 @@
 #include "MCWSchemaUtils.h"
 
 const qshort VERSION_MAJOR = 1;
-const qshort VERSION_MINOR = 13;
+const qshort VERSION_MINOR = 14;
 
 // Global variables used in the communication with Omnis
 ECOobject oKafkaObjects[] =
@@ -90,11 +90,6 @@ ECOparam paramsSetPartition[] =
 
 ECOparam paramsSetSchemaRegistryUrl[] =
 {
-    {7021, fftCharacter, 0, 0}
-};
-
-ECOparam paramsSetSchemaRegistryUrlWithAuth[] =
-{
     {7021, fftCharacter, 0,                  0},
     {7027, fftCharacter, EXTD_FLAG_PARAMOPT, 0},
     {7028, fftCharacter, EXTD_FLAG_PARAMOPT, 0}
@@ -113,12 +108,6 @@ ECOparam paramsGetTopics[] =
 ECOparam paramsSetIncludeInternalTopics[] =
 {
     {7025, fftBoolean, 0, 0}
-};
-
-ECOparam paramsSetSchemaRegistryCredentials[] =
-{
-    {7027, fftCharacter, 0, 0},
-    {7028, fftCharacter, 0, 0}
 };
 
 ECOparam paramsGetSubjects[] =
@@ -184,7 +173,7 @@ ECOmethodEvent oKafkaAvroProducerFunctions[] =
     {cProduceFunction,                      6002, fftBoolean,   std::size(paramsProduce),                      paramsProduce,                      0, 0},
     {cProduceFromListFunction,              6003, fftBoolean,   std::size(paramsProduceFromList),              paramsProduceFromList,              0, 0},
     {cSetTimeoutFunction,                   6007, fftBoolean,   std::size(paramsSetTimeout),                   paramsSetTimeout,                   0, 0},
-    {cSetSchemaRegistryUrlFunction,         6015, fftBoolean,   std::size(paramsSetSchemaRegistryUrlWithAuth), paramsSetSchemaRegistryUrlWithAuth, 0, 0},
+    {cSetSchemaRegistryUrlFunction,         6015, fftBoolean,   std::size(paramsSetSchemaRegistryUrl),         paramsSetSchemaRegistryUrl,         0, 0},
     {cSetSchemaFunction,                    6016, fftBoolean,   std::size(paramsSetSchema),                    paramsSetSchema,                    0, 0},
     {cSetKeySchemaFunction,                 6032, fftBoolean,   std::size(paramsSetKeySchema),                 paramsSetKeySchema,                 0, 0},
     {cSetPropertyFunction,                  6008, fftBoolean,   std::size(paramsSetProperty),                  paramsSetProperty,                  0, 0},
@@ -208,7 +197,7 @@ ECOmethodEvent oKafkaConsumerFunctions[] =
     {cSetPropertyFunction,     6008, fftBoolean,   std::size(paramsSetProperty),   paramsSetProperty,  0, 0},
     {cConnectFunction,         6011, fftBoolean,   0, 0, 0, 0},
     {cDisconnectFunction,      6012, fftNone,      0, 0, 0, 0},
-    {cSetPartitionFunction,    6014, fftNone,      std::size(paramsSetPartition),  paramsSetPartition, 0, 0},
+    {cSetPartitionFunction,    6014, fftBoolean,   std::size(paramsSetPartition),  paramsSetPartition, 0, 0},
     {cSetClientIdFunction,     6017, fftBoolean,   std::size(paramsSetClientId),   paramsSetClientId,  0, 0},
     {cGetErrorMessageFunction, 6020, fftCharacter, 0, 0, 0, 0}
 };
@@ -224,8 +213,8 @@ ECOmethodEvent oKafkaAvroConsumerFunctions[] =
     {cSetPropertyFunction,                  6008, fftBoolean,   std::size(paramsSetProperty),                  paramsSetProperty,                  0, 0},
     {cConnectFunction,                      6011, fftBoolean,   0, 0, 0, 0},                                   
     {cDisconnectFunction,                   6012, fftNone,      0, 0, 0, 0},                                   
-    {cSetPartitionFunction,                 6014, fftNone,      std::size(paramsSetPartition),                 paramsSetPartition,                 0, 0},
-    {cSetSchemaRegistryUrlFunction,         6015, fftBoolean,   std::size(paramsSetSchemaRegistryUrlWithAuth), paramsSetSchemaRegistryUrlWithAuth, 0, 0},
+    {cSetPartitionFunction,                 6014, fftBoolean,   std::size(paramsSetPartition),                 paramsSetPartition,                 0, 0},
+    {cSetSchemaRegistryUrlFunction,         6015, fftBoolean,   std::size(paramsSetSchemaRegistryUrl),         paramsSetSchemaRegistryUrl,         0, 0},
     {cSetClientIdFunction,                  6017, fftBoolean,   std::size(paramsSetClientId),                  paramsSetClientId,                  0, 0},
     {cSetKeyAvroEnabledFunction,            6033, fftBoolean,   std::size(paramsSetKeyAvroEnabled),            paramsSetKeyAvroEnabled,            0, 0},
     {cGetErrorMessageFunction,              6020, fftCharacter, 0, 0, 0, 0}
@@ -245,9 +234,8 @@ ECOmethodEvent oKafkaUtilsFunctions[] =
 
 ECOmethodEvent oSchemaUtilsFunctions[] =
 {
-    {cSetSchemaRegistryUrlFunction,         6023, fftBoolean,   std::size(paramsSetSchemaRegistryUrl),         paramsSetSchemaRegistryUrl,         0, 0},
+    {cSetSchemaRegistryUrlFunction,         6015, fftBoolean,   std::size(paramsSetSchemaRegistryUrl),         paramsSetSchemaRegistryUrl,         0, 0},
     {cSetTimeoutFunction,                   6007, fftBoolean,   std::size(paramsSetTimeout),                   paramsSetTimeout,                   0, 0},
-    {cSetSchemaRegistryCredentialsFunction, 6024, fftBoolean,   std::size(paramsSetSchemaRegistryCredentials), paramsSetSchemaRegistryCredentials, 0, 0},
     {cGetSubjectsFunction,                  6021, fftBoolean,   std::size(paramsGetSubjects),                  paramsGetSubjects,                  0, 0},
     {cGetSchemaBySubjectFunction,           6025, fftBoolean,   std::size(paramsGetSchemaBySubject),           paramsGetSchemaBySubject,           0, 0},
     {cGetSchemaByIdFunction,                6026, fftBoolean,   std::size(paramsGetSchemaById),                paramsGetSchemaById,                0, 0},

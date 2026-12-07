@@ -1,8 +1,8 @@
 #include <winver.h>
 
 VS_VERSION_INFO VERSIONINFO
-FILEVERSION     2026,9,25
-PRODUCTVERSION  2026,9,25
+FILEVERSION     2026,10,12
+PRODUCTVERSION  2026,10,12
 FILEOS          VOS_NT_WINDOWS32
 FILETYPE        VFT_DLL
 FILESUBTYPE     VFT2_UNKNOWN
@@ -15,8 +15,8 @@ BEGIN
              VALUE "FileDescription", "Kafka Wrapper\0"
              VALUE "LegalCopyright",  "Copyright 2026 (c) Prozis.Tech, S. A.\0"
              VALUE "ProductName",     "GM - Gestão Macwin\0"
-             VALUE "ProductVersion",  "2026.09.25\0"
-             VALUE "FileVersion",     "2026.09.25\0"
+             VALUE "ProductVersion",  "2026.10.12\0"
+             VALUE "FileVersion",     "2026.10.12\0"
              VALUE "InternalName",    "MCWKafka\0"
          END
      END

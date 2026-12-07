@@ -25,9 +25,8 @@ public:
    qbool methodCall(EXTCompInfo *pEci);
 
 private:
-   qbool setUrl(EXTCompInfo *pEci);
+   qbool setSchemaRegistryUrl(EXTCompInfo *pEci);
    qbool setTimeout(EXTCompInfo *pEci);
-   qbool setCredentials(EXTCompInfo *pEci);
    void getErrorMessage(EXTCompInfo *pEci) const;
    qbool getSubjects(EXTCompInfo *pEci);
    qbool getSchemaBySubject(EXTCompInfo *pEci);

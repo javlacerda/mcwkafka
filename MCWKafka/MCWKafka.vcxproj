@@ -145,7 +145,7 @@
       <Culture>0x0809</Culture>
     </ResourceCompile>
     <Link>
-      <AdditionalDependencies>complib.lib;Iphlpapi.lib;Crypt32.lib;Wldap32.lib;Ws2_32.lib;Normaliz.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>complib.lib;Iphlpapi.lib;Crypt32.lib;Wldap32.lib;Ws2_32.lib;Normaliz.lib;Bcrypt.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <OutputFile>$(OutDir)$(TargetName).dll</OutputFile>
       <SuppressStartupBanner>true</SuppressStartupBanner>
       <AdditionalLibraryDirectories>..\..\OmnisSdk11_1_37255\libs\Release_mt_x64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
@@ -200,7 +200,7 @@
       <Culture>0x0809</Culture>
     </ResourceCompile>
     <Link>
-      <AdditionalDependencies>complib.lib;Iphlpapi.lib;Crypt32.lib;Wldap32.lib;Ws2_32.lib;Normaliz.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>complib.lib;Iphlpapi.lib;Crypt32.lib;Wldap32.lib;Ws2_32.lib;Normaliz.lib;Bcrypt.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <OutputFile>$(OutDir)$(TargetName).dll</OutputFile>
       <SuppressStartupBanner>true</SuppressStartupBanner>
       <AdditionalLibraryDirectories>..\..\OmnisSdk11_1_37255\libs\Debug_mt_x64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>

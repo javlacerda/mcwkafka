@@ -2,11 +2,28 @@
 // MCWKafka - Apache Kafka Consumer
 // KafkaConsumer.cpp - Implementation of the Kafka Consumer class
 
-#include "Utils.h"
 #include "KafkaConsumer.h"
 #include "KafkaConnection.h"
 
 #include <librdkafka/rdkafka.h>
+
+#include <algorithm>
+#include <chrono>
+
+// Consumer errors that librdkafka recovers from on its own.
+// They never fail consume(); polling simply continues until the deadline.
+static bool isTransientConsumerError(rd_kafka_resp_err_t err)
+{
+   switch (err) {
+   case RD_KAFKA_RESP_ERR__PARTITION_EOF:
+   case RD_KAFKA_RESP_ERR__TIMED_OUT:
+   case RD_KAFKA_RESP_ERR__TRANSPORT:
+   case RD_KAFKA_RESP_ERR__ALL_BROKERS_DOWN:
+      return true;
+   default:
+      return false;
+   }
+}
 
 class KafkaConsumer_impl : public KafkaConnection
 {
@@ -119,6 +136,23 @@ bool KafkaConsumer_impl::connect()
       return false;
    }
 
+   // Subscribing does not contact the broker; verify it is reachable within
+   // the configured timeout so connect() fails when it is not.
+   // Done before rd_kafka_poll_set_consumer(), so that rd_kafka_poll() can still
+   // serve the error/log callbacks that explain a failure.
+   const rd_kafka_metadata_t *metadata = nullptr;
+   rd_kafka_resp_err_t mdErr = rd_kafka_metadata(m_kafka, 0 /*only known topics*/, nullptr, &metadata, m_timeoutSec * 1000);
+
+   if (mdErr != RD_KAFKA_RESP_ERR_NO_ERROR) {
+      m_errorMessage = "Could not reach the Kafka broker within " + std::to_string(m_timeoutSec) + " second(s): " + std::string(rd_kafka_err2str(mdErr));
+      rd_kafka_poll(m_kafka, 0);
+      appendClientErrors();  // before destroyHandle(), which discards them
+      destroyHandle();
+      return false;
+   }
+
+   rd_kafka_metadata_destroy(metadata);
+
    // Redirect the main queue to the consumer queue so rd_kafka_consumer_poll() works
    rd_kafka_poll_set_consumer(m_kafka);
 
@@ -224,39 +258,67 @@ KafkaConsumedMessage KafkaConsumer_impl::buildMessage(const rd_kafka_message_t *
 bool KafkaConsumer_impl::consume(int maxMessages, int timeoutMs, std::vector<KafkaConsumedMessage> &messages)
 {
    m_errorMessage = "";
+   clearClientErrors();
 
    if (!m_connected) {
       m_errorMessage = "Not connected. Call connect() before consume().";
       return false;
    }
 
+   if (checkFatalError()) {
+      return false;
+   }
+
+   if (maxMessages <= 0) {
+      return true;
+   }
+
    messages.reserve(messages.size() + static_cast<size_t>(maxMessages));
 
-   while (static_cast<int>(messages.size()) < maxMessages) {
-      rd_kafka_message_t *rkmsg = rd_kafka_consumer_poll(m_kafka, timeoutMs);
+   // timeoutMs bounds the whole call, not each individual poll
+   using Clock = std::chrono::steady_clock;
+   // (std::max) in parentheses: <windows.h>, pulled in by rdkafka.h, may define a max() macro
+   const Clock::time_point deadline = Clock::now() + std::chrono::milliseconds((std::max)(timeoutMs, 0));
+
+   // Every message returned by rd_kafka_consumer_poll() is kept in 'messages',
+   // even when an error ends the call: its offset may already be committed
+   // (auto-commit), so discarding it would lose it.
+   int received = 0;
+
+   while (received < maxMessages) {
+      const auto remaining = std::chrono::duration_cast<std::chrono::milliseconds>(deadline - Clock::now()).count();
+      rd_kafka_message_t *rkmsg = rd_kafka_consumer_poll(m_kafka, static_cast<int>((std::max<long long>)(remaining, 0)));
       if (!rkmsg) {
-         return m_errorMessage.empty(); // No error message means timeout and no message to consume, which is not an error.
+         break; // deadline reached
       }
 
-      if (rkmsg->err == RD_KAFKA_RESP_ERR_NO_ERROR) {
+      const rd_kafka_resp_err_t err = rkmsg->err;
+
+      if (err == RD_KAFKA_RESP_ERR_NO_ERROR) {
          messages.push_back(buildMessage(rkmsg));
+         ++received;
       }
-      else if (rkmsg->err == RD_KAFKA_RESP_ERR__PARTITION_EOF || rkmsg->err == RD_KAFKA_RESP_ERR__TIMED_OUT) { // Non-fatal: end of partition or inner timeout — stop polling
-         rd_kafka_message_destroy(rkmsg);
-         return true;
-      }
-      else {
-         if (m_errorMessage.empty()) {
-            m_errorMessage = "Consumer error: " + std::string(rd_kafka_message_errstr(rkmsg));
+      else if (!isTransientConsumerError(err)) {
+         m_errorMessage = "Consumer error";
+         if (rkmsg->rkt) {
+            m_errorMessage += " (" + std::string(rd_kafka_topic_name(rkmsg->rkt)) + " [" + std::to_string(rkmsg->partition) + "])";
          }
-         else {
-            m_errorMessage = "Consumer error: " + std::string(rd_kafka_message_errstr(rkmsg)) + "\n" + m_errorMessage;
+         m_errorMessage += ": " + std::string(rd_kafka_message_errstr(rkmsg));
+
+         if (received > 0) {
+            m_errorMessage += "\n" + std::to_string(received) + " message(s) received before the error are included in the result.";
          }
+
          rd_kafka_message_destroy(rkmsg);
+         appendClientErrors();
          return false;
       }
 
       rd_kafka_message_destroy(rkmsg);
+   }
+
+   if (checkFatalError()) {
+      return false;
    }
 
    return true;
@@ -265,6 +327,7 @@ bool KafkaConsumer_impl::consume(int maxMessages, int timeoutMs, std::vector<Kaf
 bool KafkaConsumer_impl::commitSync(const std::vector<KafkaCommitOffset> &offsets)
 {
    m_errorMessage = "";
+   clearClientErrors();
 
    if (!m_connected) {
       m_errorMessage = "Not connected. Call connect() before commitSync().";
@@ -289,6 +352,7 @@ bool KafkaConsumer_impl::commitSync(const std::vector<KafkaCommitOffset> &offset
 
    if (err != RD_KAFKA_RESP_ERR_NO_ERROR) {
       m_errorMessage = "Commit error: " + std::string(rd_kafka_err2str(err));
+      appendClientErrors();
       return false;
    }
 

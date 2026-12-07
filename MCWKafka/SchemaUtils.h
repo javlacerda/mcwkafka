@@ -52,14 +52,18 @@ public:
    SchemaUtils(const SchemaUtils &)            = delete;
    SchemaUtils &operator=(const SchemaUtils &) = delete;
 
+   // The configuration setters can be called in any order; the values are
+   // applied to the Schema Registry client on the next operation.
+
    // Sets the base URL of the Schema Registry. e.g. "http://localhost:8081"
+   // Mandatory before any operation.
    void setUrl(const std::string &url);
 
    // Sets HTTP Basic-Auth credentials for the Schema Registry (optional).
-   bool setCredentials(const std::string &user, const std::string &password);
+   void setCredentials(const std::string &user, const std::string &password);
 
    // Sets the HTTP request timeout in seconds (default: 10).
-   bool setTimeout(int timeoutSeconds);
+   void setTimeout(int timeoutSeconds);
 
    // Retrieves the latest schema for the given subject name.
    // Fills 'info' with the schema ID and schema JSON on success.
@@ -95,11 +99,16 @@ public:
    std::string getErrorMessage() const;
 
 private:
+   // Creates (or recreates, after a configuration change) the client.
+   // Returns false if the URL was not set.
+   bool ensureRegistry();
+
    std::unique_ptr<SchemaRegistryClient> m_registry;
-   //int m_timeoutSecs;
-   //std::string m_url;
-   //std::string m_user;
-   //std::string m_password;
+   std::string m_url;
+   std::string m_user;
+   std::string m_password;
+   int         m_timeoutSecs = 10;
+   bool        m_configChanged = false;
    std::string m_errorMessage;
 };
 

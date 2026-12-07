@@ -7,6 +7,7 @@
 #include <curl/curl.h>
 #include <nlohmann/json.hpp>
 
+#include <iterator>
 #include <sstream>
 
 using json = nlohmann::json;
@@ -18,6 +19,30 @@ static size_t curlWriteCallback(char *ptr, size_t size, size_t nmemb, void *user
    const size_t total = size * nmemb;
    buffer->append(ptr, total);
    return total;
+}
+
+// Percent-encodes a value used as a URL path segment (e.g. a subject name),
+// keeping only the RFC 3986 unreserved characters as they are.
+static std::string encodePathSegment(const std::string &value)
+{
+   static const char hexDigits[] = "0123456789ABCDEF";
+
+   std::string encoded;
+   encoded.reserve(value.size());
+
+   for (unsigned char c : value) {
+      if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') ||
+         c == '-' || c == '_' || c == '.' || c == '~') {
+         encoded += static_cast<char>(c);
+      }
+      else {
+         encoded += '%';
+         encoded += hexDigits[c >> 4];
+         encoded += hexDigits[c & 0x0F];
+      }
+   }
+
+   return encoded;
 }
 
 // SchemaRegistryClient constructor
@@ -52,6 +77,12 @@ std::string SchemaRegistryClient::getErrorMessage() const
 void SchemaRegistryClient::invalidateCache(const std::string &subject)
 {
    m_cache.erase(subject);
+
+   // Local-schema entries are keyed by "<subject>\n<schema>"
+   const std::string prefix = subject + '\n';
+   for (auto it = m_localSchemaCache.begin(); it != m_localSchemaCache.end();) {
+      it = (it->first.compare(0, prefix.size(), prefix) == 0) ? m_localSchemaCache.erase(it) : std::next(it);
+   }
 }
 
 // Removes the cached schema associated with the specified schema identifier.
@@ -64,6 +95,7 @@ void SchemaRegistryClient::invalidateCacheById(int32_t schemaId)
 void SchemaRegistryClient::clearCache()
 {
    m_cache.clear();
+   m_localSchemaCache.clear();
    m_idCache.clear();
 }
 
@@ -161,15 +193,13 @@ bool SchemaRegistryClient::httpPost(const std::string &url, const std::string &r
    return true;
 }
 
-// GET /subjects/{subject}/versions/latest
-// Parses the response JSON and fills SchemaInfo.
-bool SchemaRegistryClient::getSchema(const std::string &subject, SchemaInfo &info)
+// Fetches GET /subjects/{subject}/versions/latest into 'info'.
+// Returns false on transport/parse errors and on any non-200 status;
+// 'httpStatus' lets the caller distinguish "not found" (404).
+bool SchemaRegistryClient::fetchLatest(const std::string &subject, SchemaInfo &info, long &httpStatus)
 {
-   m_errorMessage = "";
-
-   const std::string url = m_baseUrl + "/subjects/" + subject + "/versions/latest";
+   const std::string url = m_baseUrl + "/subjects/" + encodePathSegment(subject) + "/versions/latest";
    std::string responseBody;
-   long        httpStatus = 0;
 
    if (!httpGet(url, responseBody, httpStatus))
       return false;
@@ -199,6 +229,20 @@ bool SchemaRegistryClient::getSchema(const std::string &subject, SchemaInfo &inf
       return false;
    }
 
+   return true;
+}
+
+// GET /subjects/{subject}/versions/latest
+// Parses the response JSON and fills SchemaInfo.
+bool SchemaRegistryClient::getSchema(const std::string &subject, SchemaInfo &info)
+{
+   m_errorMessage = "";
+
+   long httpStatus = 0;
+   if (!fetchLatest(subject, info, httpStatus)) {
+      return false;
+   }
+
    // Store in both caches
    m_cache[subject] = info;
    m_idCache[info.schemaId] = info;
@@ -217,7 +261,7 @@ bool SchemaRegistryClient::registerSchema(const std::string &subject, const std:
    requestJson["schema"] = schemaStr;
    const std::string requestBody = requestJson.dump();
 
-   const std::string url = m_baseUrl + "/subjects/" + subject + "/versions";
+   const std::string url = m_baseUrl + "/subjects/" + encodePathSegment(subject) + "/versions";
    std::string responseBody;
    long httpStatus = 0;
 
@@ -228,6 +272,9 @@ bool SchemaRegistryClient::registerSchema(const std::string &subject, const std:
    // 200 = already existed, 201 = newly registered
    if (httpStatus != 200 && httpStatus != 201) {
       m_errorMessage = "Schema Registry POST returned HTTP " + std::to_string(httpStatus) + " for subject '" + subject + "'. Body: " + responseBody;
+      if (httpStatus == 409) {
+         m_errorMessage += "\nThe schema is not compatible with the existing versions of the subject.";
+      }
       return false;
    }
 
@@ -242,55 +289,97 @@ bool SchemaRegistryClient::registerSchema(const std::string &subject, const std:
 
       info.schemaId = j["id"].get<int32_t>();
       info.schemaStr = schemaStr;
+      info.version = 0;   // not returned by this endpoint
+      info.schemaType = "AVRO";
    }
    catch (const json::exception &ex) {
       m_errorMessage = "Failed to parse Schema Registry register response: " + std::string(ex.what());
       return false;
    }
 
-   // Store in both caches
-   m_cache[subject] = info;
+   // Only the ID cache: an already registered schema is not necessarily the
+   // latest version of the subject, so the subject cache is left untouched.
    m_idCache[info.schemaId] = info;
    return true;
 }
 
-// If the subject is already in the local cache, return it directly.
-// Otherwise try to GET it from the registry.
-// If not found (404), register the supplied schemaStr.
+// POST /subjects/{subject}
+// Checks whether 'schemaStr' is already registered under 'subject'.
+// Sets 'found' and fills 'info' when it is. A missing subject or schema
+// (HTTP 404) is not an error: 'found' is false and true is returned.
+bool SchemaRegistryClient::lookupSchema(const std::string &subject, const std::string &schemaStr, SchemaInfo &info, bool &found)
+{
+   found = false;
+
+   json requestJson;
+   requestJson["schema"] = schemaStr;
+   const std::string requestBody = requestJson.dump();
+
+   const std::string url = m_baseUrl + "/subjects/" + encodePathSegment(subject);
+   std::string responseBody;
+   long httpStatus = 0;
+
+   if (!httpPost(url, requestBody, responseBody, httpStatus)) {
+      return false;
+   }
+
+   if (httpStatus == 404) {
+      return true;   // subject (40401) or schema (40403) not found
+   }
+
+   if (httpStatus != 200) {
+      m_errorMessage = "Schema Registry lookup returned HTTP " + std::to_string(httpStatus) + " for subject '" + subject + "'. Body: " + responseBody;
+      return false;
+   }
+
+   try {
+      // Response: { "subject": "...", "id": 42, "version": 3, "schema": "..." }
+      json j = json::parse(responseBody);
+
+      if (!j.contains("id")) {
+         m_errorMessage = "Unexpected Schema Registry lookup response (missing 'id').";
+         return false;
+      }
+
+      info.schemaId = j["id"].get<int32_t>();
+      info.schemaStr = schemaStr;
+      info.version = j.contains("version") ? j["version"].get<int32_t>() : 0;
+      info.schemaType = j.contains("schemaType") ? j["schemaType"].get<std::string>() : "AVRO";
+   }
+   catch (const json::exception &ex) {
+      m_errorMessage = "Failed to parse Schema Registry lookup response: " + std::string(ex.what());
+      return false;
+   }
+
+   found = true;
+   return true;
+}
+
+// Resolves the schema a producer must use for 'subject':
+//
+//   - With a local schema ('schemaStr' not empty): that exact schema.
+//     If it is already registered under the subject its ID is reused,
+//     otherwise it is registered. The latest version of the subject is
+//     never used in its place.
+//   - Without a local schema: the latest version of the subject, which must exist.
+//
+// Results are cached, so the registry is only contacted once per subject/schema.
 bool SchemaRegistryClient::getOrRegisterSchema(const std::string &subject, const std::string &schemaStr, SchemaInfo &info)
 {
    m_errorMessage = "";
 
-   // 1. Check local cache first
-   auto it = m_cache.find(subject);
-   if (it != m_cache.end()) {
-      info = it->second;
-      return true;
-   }
-
-   // 2. Try to fetch from registry
-   const std::string url = m_baseUrl + "/subjects/" + subject + "/versions/latest";
-   std::string responseBody;
-   long httpStatus = 0;
-
-   if (!httpGet(url, responseBody, httpStatus))
-      return false;
-
-   if (httpStatus == 200) {
-      // Schema exists — parse it
-      try {
-         json j = json::parse(responseBody);
-         if (!j.contains("id") || !j.contains("schema")) {
-            m_errorMessage = "Unexpected Schema Registry response (missing 'id' or 'schema').";
-            return false;
-         }
-         info.schemaId = j["id"].get<int32_t>();
-         info.schemaStr = j["schema"].get<std::string>();
-         info.version = j.contains("version") ? j["version"].get<int32_t>() : 0;
-         info.schemaType = j.contains("schemaType") ? j["schemaType"].get<std::string>() : "";
+   if (schemaStr.empty()) {
+      auto it = m_cache.find(subject);
+      if (it != m_cache.end()) {
+         info = it->second;
+         return true;
       }
-      catch (const json::exception &ex) {
-         m_errorMessage = "Failed to parse Schema Registry response: " + std::string(ex.what());
+
+      long httpStatus = 0;
+      if (!fetchLatest(subject, info, httpStatus)) {
+         if (httpStatus == 404) {
+            m_errorMessage = "Schema not found in registry for subject '" + subject + "' and no local schema was provided for registration.";
+         }
          return false;
       }
 
@@ -299,18 +388,26 @@ bool SchemaRegistryClient::getOrRegisterSchema(const std::string &subject, const
       return true;
    }
 
-   if (httpStatus == 404) {
-      // Schema does not exist — register it
-      if (schemaStr.empty()) {
-         m_errorMessage = "Schema not found in registry for subject '" + subject + "' and no local schema was provided for registration.";
-         return false;
-      }
-      return registerSchema(subject, schemaStr, info);
+   const std::string cacheKey = subject + '\n' + schemaStr;
+
+   auto it = m_localSchemaCache.find(cacheKey);
+   if (it != m_localSchemaCache.end()) {
+      info = it->second;
+      return true;
    }
 
-   // Any other HTTP error
-   m_errorMessage = "Schema Registry GET returned HTTP " + std::to_string(httpStatus) + " for subject '" + subject + "'. Body: " + responseBody;
-   return false;
+   bool found = false;
+   if (!lookupSchema(subject, schemaStr, info, found)) {
+      return false;
+   }
+
+   if (!found && !registerSchema(subject, schemaStr, info)) {
+      return false;
+   }
+
+   m_localSchemaCache[cacheKey] = info;
+   m_idCache[info.schemaId] = info;
+   return true;
 }
 
 // GET /schemas/ids/{id}

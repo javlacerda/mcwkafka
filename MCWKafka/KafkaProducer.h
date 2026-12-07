@@ -54,7 +54,9 @@ public:
    void setBroker(const std::string &broker);
 
    // Sets the topic to produce messages to.
-   void setTopic(const std::string &topic);
+   // Can also be called while connected: the following produce() calls use the new topic.
+   // Returns false on failure — call getErrorMessage() for details.
+   bool setTopic(const std::string &topic);
 
    // Sets an individual Kafka configuration property.
    // Refer to librdkafka documentation for valid property names.

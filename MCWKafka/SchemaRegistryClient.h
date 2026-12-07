@@ -65,12 +65,16 @@ public:
 
    // Registers 'schemaStr' under 'subject'.
    // If the schema already exists the registry returns the existing ID.
-   // On success, fills 'info' and caches the result.
+   // On success, fills 'info' and caches it by schema ID.
    // Returns false on error — call getErrorMessage() for details.
    bool registerSchema(const std::string &subject, const std::string &schemaStr, SchemaInfo &info);
 
-   // Looks up the cache first; if not found, calls getSchema().
+   // Resolves the schema a producer must use for 'subject'.
    // This is the preferred entry point for producers.
+   //   - 'schemaStr' not empty: that exact schema — its existing ID if it is
+   //     already registered under the subject, otherwise it is registered.
+   //   - 'schemaStr' empty: the latest version of the subject (must exist).
+   // Results are cached.
    bool getOrRegisterSchema(const std::string &subject, const std::string &schemaStr, SchemaInfo &info);
 
    // Fetches a schema directly by numeric ID via GET /schemas/ids/{id}.
@@ -84,13 +88,13 @@ public:
    // Returns false on error — call getErrorMessage() for details.
    bool getSubjects(std::vector<std::string> &subjects);
 
-   // Removes a subject from the local cache (forces a fresh HTTP call next time).
+   // Removes a subject from the local caches (forces a fresh HTTP call next time).
    void invalidateCache(const std::string &subject);
 
    // Removes a schema ID from the ID cache.
    void invalidateCacheById(int32_t schemaId);
 
-   // Clears both the subject cache and the ID cache.
+   // Clears all caches (subject, local schema and ID).
    void clearCache();
 
    // Returns the last error message.
@@ -100,13 +104,22 @@ private:
    bool httpGet(const std::string &url, std::string &responseBody, long &httpStatus);
    bool httpPost(const std::string &url, const std::string &requestBody, std::string &responseBody, long &httpStatus);
 
+   // GET /subjects/{subject}/versions/latest (no caching).
+   bool fetchLatest(const std::string &subject, SchemaInfo &info, long &httpStatus);
+
+   // POST /subjects/{subject}: is 'schemaStr' already registered under 'subject'?
+   bool lookupSchema(const std::string &subject, const std::string &schemaStr, SchemaInfo &info, bool &found);
+
    std::string m_baseUrl;
    std::string m_user;
    std::string m_password;
    int         m_timeoutSec = 10;
 
-   // Cache: subject -> SchemaInfo
+   // Cache: subject -> latest SchemaInfo
    std::map<std::string, SchemaInfo> m_cache;
+
+   // Cache: "<subject>\n<local schema>" -> SchemaInfo (producers with a local schema)
+   std::map<std::string, SchemaInfo> m_localSchemaCache;
 
    // Cache: schema ID -> SchemaInfo (used by consumers)
    std::map<int32_t, SchemaInfo>     m_idCache;

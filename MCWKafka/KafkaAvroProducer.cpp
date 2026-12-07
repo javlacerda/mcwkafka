@@ -25,10 +25,21 @@ void KafkaAvroProducer::setBroker(const std::string &broker)
    m_producer->setBroker(broker);
 }
 
-void KafkaAvroProducer::setTopic(const std::string &topic)
+bool KafkaAvroProducer::setTopic(const std::string &topic)
 {
+   m_errorMessage = "";
+
+   if (!m_producer->setTopic(topic)) {
+      m_errorMessage = m_producer->getErrorMessage();
+      return false;
+   }
+
    m_topic = topic;
-   m_producer->setTopic(topic);
+
+   // The default subjects ("<topic>-value" / "<topic>-key") depend on the topic
+   m_schemaResolved = false;
+   m_keySchemaResolved = false;
+   return true;
 }
 
 void KafkaAvroProducer::setKafkaProperty(const std::string &property, const std::string &value)
@@ -53,6 +64,10 @@ void KafkaAvroProducer::setSchemaRegistryUrl(const std::string &url, const std::
    if (!user.empty()) {
       m_schemaRegistry->setCredentials(user, password);
    }
+
+   // Schema IDs belong to the registry they came from
+   m_schemaResolved = false;
+   m_keySchemaResolved = false;
 }
 
 void KafkaAvroProducer::setSubject(const std::string &subject)
@@ -75,8 +90,9 @@ void KafkaAvroProducer::setTransactionalId(const std::string &transactionalId)
 void KafkaAvroProducer::invalidateSchemaCache()
 {
    m_schemaResolved = false;
-   if (m_schemaRegistry && !m_subject.empty()) {
-      m_schemaRegistry->invalidateCache(m_subject);
+   if (m_schemaRegistry) {
+      const std::string subject = m_subject.empty() ? (m_topic + "-value") : m_subject;
+      m_schemaRegistry->invalidateCache(subject);
    }
 }
 
