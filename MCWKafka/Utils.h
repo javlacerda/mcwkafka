@@ -8,6 +8,7 @@
 #include <dmconst.he>
 #include <chrono>
 #include <string>
+#include <vector>
 
 bool getStringFromEXTCompInfo(EXTCompInfo *pEci, qlong paramID, std::wstring &destValue, bool allowNull = false);
 bool getStringFromEXTCompInfo(EXTCompInfo *pEci, qlong paramID, std::string &destValue, bool allowNull = false);
@@ -16,6 +17,9 @@ bool getStringFromEXTqlist(qlong rowno, qshort columnno, EXTqlist &list, std::st
 bool getStringFromEXTqlist(qlong rowno, qshort columnno, EXTqlist *list, std::string &destValue);
 bool getStringFromEXTCompInfo(EXTCompInfo *pEci, qlong paramID, str255 &destValue, bool allowNull = false);
 bool getStringFromEXTCompInfo(EXTCompInfo *pEci, qlong paramID, std::vector<qchar> &destValue, bool allowNull = false);
+
+bool getBinaryFromEXTCompInfo(EXTCompInfo *pEci, qlong paramID, std::vector<unsigned char> &destValue, bool allowNull = false);
+bool isListOrRow(EXTfldval &fldValue);
 
 EXTqlist *getListFromEXTCompInfo(EXTCompInfo *pEci, qlong paramID, bool duplicate);
 EXTqlist *getListFromEXTqlist(qlong rowno, qshort columnno, EXTqlist *list, bool duplicate);

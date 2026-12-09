@@ -103,12 +103,43 @@ bool getStringFromEXTCompInfo(EXTCompInfo *pEci, qlong paramID, std::vector<qcha
    if (paramVal.isNull())
       return allowNull;
 
-   destValue.reserve(paramVal.getCharLen() + 1);
+   destValue.assign(paramVal.getCharLen() + 1, 0);
    qlong lenTransf;
 
    paramVal.getChar(paramVal.getCharLen(), destValue.data(), lenTransf);
-   destValue[paramVal.getCharLen()] = 0;
    return true;
+}
+
+// Gets a binary value from an EXTCompInfo structure
+bool getBinaryFromEXTCompInfo(EXTCompInfo *pEci, qlong paramID, std::vector<unsigned char> &destValue, bool allowNull)
+{
+   EXTParamInfo *param = ECOfindParamNum(pEci, paramID);
+   if (param == nullptr)
+      return false;
+
+   EXTfldval paramVal(reinterpret_cast<qfldval>(param->mData));
+   if (paramVal.isNull()) {
+      destValue.clear();
+      return allowNull;
+   }
+
+   qlong binLen = paramVal.getBinLen();
+   destValue.resize(binLen);
+
+   qlong lenTransf = 0;
+   if (binLen > 0)
+      paramVal.getBinary(binLen, destValue.data(), lenTransf);
+
+   destValue.resize(lenTransf);
+   return true;
+}
+
+// Checks if an EXTfldval contains a list or a row
+bool isListOrRow(EXTfldval &fldValue)
+{
+   ffttype fvalType;
+   fldValue.getType(fvalType);
+   return (fvalType == fftList || fvalType == fftRow);
 }
 
 // Gets a EXTqlist class from an EXTCompInfo structure
