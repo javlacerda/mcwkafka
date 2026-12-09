@@ -1,4 +1,4 @@
-// Prozis.Tech, S. A.
+﻿// Prozis.Tech, S. A.
 // Utility functions
 
 #include "Utils.h"
